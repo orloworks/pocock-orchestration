@@ -3223,7 +3223,7 @@ def test_live_sizing_a_subagent_returns_the_decisions_it_cites_and_does_not_reco
 
 def test_live_sizing_in_a_run_the_lead_recounts_around_each_unit_and_the_build_brief_names_the_tickets_that_wait() -> None:
     _pinned(_live_sizing_sentences(), "Ask's Live sizing paragraph", _has("In a run the lead re-counts"), "containing 'In a run the lead re-counts'",
-            "In a run the lead re-counts when a unit returns tickets or decisions and before it delegates a build, and each build brief names the tickets that wait on a re-size, which that build does not start.")
+            "In a run the lead re-counts when a unit returns tickets or decisions and before it delegates a build, and each build brief names the tickets that wait on a re-size or on an open `human` entry, which that build does not start.")
 
 
 def test_live_sizing_a_decision_is_sized_again_once_for_each_dependents_count_of_the_large_row_it_reaches() -> None:
@@ -3360,7 +3360,7 @@ def test_live_sizing_plan_auto_end_does_not_hold_to_spec_for_a_resize_entry_at_s
 # run-stops 01 (spec decision 2): an open entry holds only its own tickets, unless the whole spec rests on it.
 PLAN_END_OPEN_ENTRY = [
     "When grilling clears the frontier, or what is left of it waits on open `human` entries, run the **Architecture** step through the **Spec and slice** step and finish with the spec and its tickets.",
-    "An open `human` entry holds only its own tickets, not `to-spec`: the plan writes the spec, publishes as ready the tickets that do not name the entry's decision, and the ones that name it wait for the owner.",
+    "An open `human` entry holds only its own tickets, not `to-spec`: the plan writes the spec, publishes as ready the tickets that name neither the entry's decision nor a question on its waiting branch, and the rest wait for the owner: each build brief names them, as under live sizing.",
     "A decision the whole spec rests on (every ticket would name it) still holds `to-spec`, and the plan ends with the decision list from [Ask](#ask).",
 ]
 
@@ -3799,14 +3799,20 @@ def test_run_first_turn_keeps_the_t3_title_on_the_runs_state() -> None:
     assert said in first, f"run's First turn must say: {said}"
 
 
+def test_run_first_turn_preflight_miss_settles_the_leads_thread() -> None:
+    text = (ROOT / "skills/autopilot/SKILL.md").read_text()
+    assert "and stop; under T3 the lead first sets its title's state to `stopped` and settles its own thread." in text, \
+        "a Preflight miss in run's First turn must set the title to stopped and settle the lead's thread"
+
+
 def test_run_stop_settles_the_leads_own_thread() -> None:
     _pinned(_stop_sentences(), "run's Stop", _has("settles its own thread"), "containing 'settles its own thread'",
-            "Under T3, the lead then sets its title's state to `done` or `stopped` and settles its own thread with `t3_thread_organize`, so only the owner's thread stays in the owner's list.")
+            "Under T3, the lead then sets its title's state to `done` or `stopped` and, when every writer is confirmed stopped, settles its own thread with `t3_thread_organize`, so only the owner's thread stays in the owner's list; otherwise the thread stays active so a resume finds it.")
 
 
 def test_t3_unattended_run_names_the_title_update_and_the_settle() -> None:
     unattended = _flat(T3_GUIDE.read_text().split("## Unattended run", 1)[1].split("\n## ", 1)[0])
-    said = "The lead keeps its thread's title on its state with `t3_thread_update` (run's **First turn** in SKILL.md) and, when the run ends, settles its own thread with `t3_thread_organize` (run's **Stop**)."
+    said = "The lead keeps its thread's title on its state with `t3_thread_update` (run's **First turn** in SKILL.md) and, when the run ends with every writer confirmed stopped, settles its own thread with `t3_thread_organize` (run's **Stop**)."
     assert said in unattended, f"T3.md's Unattended run must say: {said}"
 
 
