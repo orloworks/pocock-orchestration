@@ -41,7 +41,10 @@ def report(assignment_id):
     checked = run(assignment_id)
     assert checked.returncode == 0, checked.stderr
     assert len(checked.stdout.splitlines()) == 1
-    return json.loads(checked.stdout)
+    got = json.loads(checked.stdout)
+    candidates = got.pop("candidates")
+    assert got["session_file"] in candidates, "the matched session is one of the candidates"
+    return got
 
 
 def test_codex_session_uses_last_cumulative_count():
@@ -283,3 +286,25 @@ def test_empty_id_is_rejected():
 )
 def test_bad_usage(args):
     assert_error(run(*args), "usage --session FILE")
+
+
+def test_a_match_lists_every_session_that_starts_with_the_id():
+    # the lead's first turn names asg-claude-1 too: a crashed attempt would look the same
+    checked = run("asg-claude-1")
+    assert checked.returncode == 0, checked.stderr
+    assert sorted(json.loads(checked.stdout)["candidates"]) == sorted(
+        [str(CLAUDE_SESSION), str(LEAD_SESSION)]
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "provider"),
+    [
+        ("rollout-x.jsonl", CLAUDE_SESSION, "codex"),  # a Claude log named like Codex
+        ("empty.jsonl", None, "claude"),
+    ],
+)
+def test_session_option_needs_a_usage_record(tmp_path, name, source, provider):
+    path = tmp_path / name
+    path.write_text(source.read_text() if source else "")
+    assert_error(run("--session", str(path)), f"no {provider} usage record in")

@@ -236,13 +236,17 @@ def report(assignment_id):
         files = ", ".join(str(path) for _, path in starts)  # candidates for --session
         raise ValueError(f"{count} with that ID and {returned}: {files}")
     provider, path = matches[0]
-    return PROVIDERS[provider][5](path)
+    # every attempt is charged to its arm: list the others so the lead can measure them too
+    return {**PROVIDERS[provider][5](path), "candidates": [str(path) for _, path in starts]}
 
 
 def one_session(path):
     """Any session the lead names: a crashed worker, a retry that reused the ID."""
     provider = "codex" if path.name.startswith("rollout-") else "claude"
-    return PROVIDERS[provider][5](path)
+    read, _, usage, _, _, summary = PROVIDERS[provider]
+    if not any(usage(row) for row in read(path)):  # wrong provider or not a session
+        raise ValueError(f"no {provider} usage record in {path}")
+    return summary(path)
 
 
 def main():
