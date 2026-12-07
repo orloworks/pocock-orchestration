@@ -3849,7 +3849,7 @@ def plan_and_build_text() -> str:
 
 def test_t3_lead_makes_the_base_reachable_before_a_remote_dispatch() -> None:
     para = t3_paragraph("make the exact base reachable")
-    for token in ("remote writer", "selected project", "before"):
+    for token in ("remote writer", "selected project", "before the dispatch is checkpointed"):
         assert token in para, f"the base-reachability rule must say '{token}'"
 
 
@@ -3876,7 +3876,7 @@ def test_t3_lead_fetches_and_confirms_the_candidate_without_the_worker_session()
 def test_t3_finish_keeps_the_candidate_ref_until_the_lead_has_verified_it() -> None:
     finish = T3_GUIDE.read_text().split("## Finish\n")[1]
     para = next(p for p in finish.split("\n\n") if "candidate ref" in p)
-    for token in ("fetched", "SHA", "check evidence", "retain"):
+    for token in ("fetched", "SHA", "check evidence", "Retain a remote writer's candidate ref"):
         assert token in para, f"Finish's candidate-ref rule must say '{token}'"
 
 
