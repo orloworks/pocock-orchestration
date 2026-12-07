@@ -1983,11 +1983,12 @@ def test_how_it_works_panel_row_says_a_medium_decision_whose_arbiter_upholds_an_
     )
 
 
-def test_how_it_works_debate_row_says_up_to_three_rounds_and_with_no_consensus_it_reaches_you() -> None:
+def test_how_it_works_debate_row_says_up_to_three_rounds_and_with_no_consensus_it_is_returned_or_escalates() -> None:
     row = next((l for l in ask_docs_body().splitlines() if l.startswith("| debate |")), None)
     assert row is not None, "the Ask section keeps its tier table row for debate"
     assert re.search(r"\bup to three rounds\b", row), f"the debate row must say up to three rounds: {row}"
-    assert re.search(r"\bwith no consensus it reaches you\b", row), f"the debate row must say with no consensus it reaches you: {row}"
+    said = "with no consensus it is built as `returned`, or reaches you when the charter's `escalate` line fires |"
+    assert said in row, f"the debate row must say: {said}"
 
 
 def test_how_it_works_plan_row_says_ask_decides_by_size_and_tiers() -> None:
@@ -2163,18 +2164,23 @@ def test_debate_consensus_is_a_round_with_no_upheld_objection_and_an_upheld_one_
     )
 
 
-def test_debate_after_the_third_round_without_consensus_follows_the_human_tier_and_costs_at_most_nine_delegates() -> None:
-    sentences = debate_sentences()
-    limit = [
-        s for s in sentences
-        if re.search(
-            r"\bafter the third round without consensus\b[^.]*\bthe question follows the `human` tier\b",
-            s,
-        )
-    ]
-    assert limit, "the debate bullet must say: after the third round without consensus the question follows the `human` tier"
-    assert not re.search(r"`(?:returned|panel|agent|debate)`", limit[0]), f"the limit follows `human`, no other tier: {limit[0]}"
+# run-stops 01 (spec decision 1): round three applies the charter's escalate line; otherwise it builds as returned.
+DEBATE_ROUND_THREE = [
+    "After the third round without consensus, the decision's entry quotes the surviving objection, and the charter's `escalate` line is applied to the arbiter's last ruling: a low-confidence ruling on a hard-to-reverse decision follows the `human` tier.",
+    "Any other is built as `returned`: the surviving recommendation is built and the runner-up is filed as a redo ticket.",
+    "A re-size's round-three outcome is unchanged: a re-size never builds as `returned`.",
+]
 
+
+@pytest.mark.parametrize("sentence", DEBATE_ROUND_THREE, ids=range(len(DEBATE_ROUND_THREE)))
+def test_debate_after_the_third_round_applies_the_escalate_line_or_builds_as_returned(sentence: str) -> None:
+    raw = next(x for x in ask_section().splitlines() if x.startswith("- **debate:**"))
+    assert sentence in _live_sentences(raw), f"the debate bullet must say: {sentence}"
+
+
+def test_debate_round_three_no_longer_always_follows_the_human_tier_and_costs_at_most_nine_delegates() -> None:
+    sentences = debate_sentences()
+    assert not any("the question follows the `human` tier" in s for s in sentences), "round three follows `human` only under the escalate line"
     cost = [s for s in sentences if re.search(r"\bat most nine delegates\b[^.]*\bper large decision\b", s)]
     assert cost, "the debate bullet must say the cost: at most nine delegates per Large decision"
 
@@ -3105,7 +3111,7 @@ def test_glossary_debate_sentences_are_pinned_whole() -> None:
         ("Consensus is", "Consensus is a round in which no objection is upheld, and the decision is then accepted."),
         (
             "An upheld objection",
-            "An upheld objection starts the next round, at most three rounds in all, and after the last the question follows the `human` tier with the surviving objection quoted.",
+            "An upheld objection starts the next round, at most three rounds in all, and after the last the charter's `escalate` line decides whether the question follows the `human` tier or is built as `returned`, with the surviving objection quoted.",
         ),
     ):
         assert_says(entry, lambda s, start=start: s.startswith(start), target, f"the Debate entry must say: {target}")
@@ -3349,6 +3355,26 @@ def test_live_sizing_plan_auto_end_does_not_hold_to_spec_for_a_resize_entry_at_s
     assert end, "plan --auto needs its End bullet"
     for restated in ("reach three", "reach two"):
         assert restated not in end, f"plan --auto's End bullet must not restate the threshold {restated!r}: Ask defines it once"
+
+
+# run-stops 01 (spec decision 2): an open entry holds only its own tickets, unless the whole spec rests on it.
+PLAN_END_OPEN_ENTRY = [
+    "When grilling clears the frontier, or what is left of it waits on open `human` entries, run the **Architecture** step through the **Spec and slice** step and finish with the spec and its tickets.",
+    "An open `human` entry holds only its own tickets, not `to-spec`: the plan writes the spec, publishes as ready the tickets that do not name the entry's decision, and the ones that name it wait for the owner.",
+    "A decision the whole spec rests on (every ticket would name it) still holds `to-spec`, and the plan ends with the decision list from [Ask](#ask).",
+]
+
+
+@pytest.mark.parametrize("sentence", PLAN_END_OPEN_ENTRY, ids=range(len(PLAN_END_OPEN_ENTRY)))
+def test_plan_auto_end_an_open_entry_holds_only_its_own_tickets(sentence: str) -> None:
+    end = next(x for x in plan_auto_section().splitlines() if x.startswith("- **End.**"))
+    assert sentence in _live_sentences(end.replace("- **End.** ", "", 1)), f"plan --auto's End must say: {sentence}"
+    assert "If an open entry blocks the frontier, hold `to-spec`" not in end, "an open entry no longer holds the whole spec"
+
+
+def test_how_it_works_says_a_debate_with_no_consensus_follows_the_escalate_line() -> None:
+    said = "a large decision is debated, and it waits only when the debate ends without consensus and the charter's `escalate` line sends its last ruling to you; otherwise it is built as `returned`."
+    assert said in " ".join(ask_docs_body().split()), f"how-it-works' Ask section must say: {said}"
 
 
 def _show_the_order() -> str:

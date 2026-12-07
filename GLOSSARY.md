@@ -57,7 +57,7 @@ A fresh delegate on the arbiter's route with its own brief: a second role on tha
 A named kind of decision no agent settles on its own (except under `--auto-grill` outside `plan --auto`, see Ask): money movement, live data, a deploy, secrets, auth, a public contract used outside the repo, a data model already used outside the repo. A decision that matches a gate is Gated. With no charter, these are the default gate list.
 
 **Debate**  
-The tier a Large decision selects. A round is two fresh cynics (red teams on the heavy-review route, each briefed as a cynic) plus the arbiter. Consensus is a round in which no objection is upheld, and the decision is then accepted. An upheld objection starts the next round, at most three rounds in all, and after the last the question follows the `human` tier with the surviving objection quoted.
+The tier a Large decision selects. A round is two fresh cynics (red teams on the heavy-review route, each briefed as a cynic) plus the arbiter. Consensus is a round in which no objection is upheld, and the decision is then accepted. An upheld objection starts the next round, at most three rounds in all, and after the last the charter's `escalate` line decides whether the question follows the `human` tier or is built as `returned`, with the surviving objection quoted.
 
 **Decision list**  
 The open decision entries on the parent issue, one comment each, in Ask's format. Replies settle them.
