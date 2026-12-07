@@ -1,6 +1,6 @@
 # 06: A route can name a T3 environment and project, and dispatch shows where each delegate runs
 
-Status: ready-for-agent
+Status: resolved (reviewed 2026-12-06; F1 and N1 fixed, N2 standing)
 Category: enhancement
 Blocked by: 05 (the spec proves the Mac handoff before adding placement)
 Weight: Standard. It changes route resolution for every role.
