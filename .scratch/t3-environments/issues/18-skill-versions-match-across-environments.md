@@ -1,6 +1,6 @@
 # 18: Preflight checks that every routed machine runs the same skills
 
-Status: ready-for-agent
+Status: resolved (reviewed 2026-12-07; F1 and N1-N4 fixed by the lead)
 Category: enhancement
 Blocked by: None
 Stage: 3. Owner's yes, 2026-12-07 (D18).
