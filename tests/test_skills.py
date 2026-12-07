@@ -3907,7 +3907,7 @@ def test_t3_tdd_worker_in_another_environment_or_project_is_unavailable() -> Non
 
 def test_t3_writer_route_off_the_mac_keeps_the_run_attended_next_to_the_guard_check() -> None:
     guard = t3_paragraph("run-guard.sh status")
-    for token in ("builder, TDD worker, fixer, merger", "effective environment is not this Mac", "attended", "stage 3"):
+    for token in ("builder, TDD worker, fixer, merger", "effective environment differs from the lead's", "attended", "guard proof"):
         assert token in guard, f"the run-guard paragraph must say '{token}'"
 
 
@@ -4067,3 +4067,52 @@ def test_merge_gate_reads_the_ci_gate_not_a_local_run() -> None:
     gate = SKILL.read_text().split("**The merge gate**")[1].split("Then run `gh pr merge")[0]
     assert "green locally" not in gate and "CI gate" in gate, "the merge gate's CI item must name the CI gate role"
     assert "green locally" not in (ROOT / "docs" / "how-it-works.md").read_text(), "how-it-works' merge gate list must match"
+
+
+# t3-environments 21: launch can start the whole run on a routed environment; "this Mac" becomes the lead's environment.
+def test_roles_has_a_run_lead_row_that_starts_the_run_where_launch_runs() -> None:
+    row = seed_rows()["run lead"]
+    assert "fable" in row[1] and "agents" not in " ".join(row), "the seed's Run lead row is Fable and names no environment"
+    para = next(p for p in roles_text().split("\n\n") if "**orchestrator**" in p)
+    assert "**run lead**" in para and "with no environment on its route, the run starts where launch runs" in _flat(para)
+
+
+def test_launch_t3_start_starts_the_run_thread_in_the_run_leads_environment() -> None:
+    start = _flat(section("launch").split("   - **T3.**", 1)[1].split("5. **Owner's thread.**", 1)[0])
+    said = ("When the run lead's route names another environment, verify the repo's project in that environment, "
+            "run the resume search there, and call `t3_thread_launch` with that environment and project.")
+    assert said in start, f"launch's Start T3 adapter must say: {said}"
+
+
+def test_preflight_checks_the_run_leads_environment_before_the_thread_starts() -> None:
+    preflight = section("launch").split("2. **Brief.**")[0]
+    bullet = _flat(next(b for b in preflight.split("\n   - ") if b.startswith("When the run lead's route names")))
+    for token in ("small read-only delegate", "before the run thread starts", "skill-version comparison", "build's **Setup check**",
+                  "git identity", "`run-guard.sh status claude`", "`codex`", "keeps the launch attended", "names the fix"):
+        assert token in bullet, f"Preflight's run-lead environment check must say '{token}'"
+
+
+def test_t3_role_with_no_environment_runs_where_the_lead_runs_and_remote_means_differs_from_the_leads() -> None:
+    para = t3_paragraph("target.environmentId")
+    assert "a role with no environment runs where the lead runs" in para
+    assert "A writer is remote only when its environment differs from the lead's" in para
+    assert "in the lead's environment" in t3_paragraph("candidate_ref` in the lead"), "the lead fetches a remote candidate in its own environment"
+    for doc in (T3_GUIDE, SKILL):
+        assert "this Mac" not in doc.read_text(), f"{doc.name} must say the lead's environment, not this Mac"
+
+
+def test_t3_guard_proof_runs_before_the_first_writer_off_the_mac_and_keeps_the_run_attended_until_it_passes() -> None:
+    para = _flat(t3_paragraph("run-guard.sh status"))
+    for token in ("Before the lead's first writer dispatch to an environment other than the owner's Mac", "block check",
+                  "force push to a remote path that doesn't exist is blocked", "Until it passes, the run stays attended",
+                  "A pass is stage 3's proof for that environment"):
+        assert token in para, f"T3.md's guard proof must say '{token}'"
+
+
+def test_t3_ci_gate_falls_back_to_the_leads_environment() -> None:
+    assert "run the gate in the lead's environment" in ci_gate_section()
+
+
+def test_owners_thread_reads_the_run_thread_by_its_environment() -> None:
+    said = "When the run lead runs in another environment, the owner's thread reads and messages the run thread with that environment's ID."
+    assert said in _flat(_owners_thread_step()), f"launch's Owner's thread must say: {said}"

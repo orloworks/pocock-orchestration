@@ -59,7 +59,7 @@ A route is the harness, model and options for one role, and may also name a T3 e
 ```
 
 The roles are:
-- orchestrator, which is the session that runs `run`;
+- orchestrator, which is the session that runs `run`; its route is the run lead, where launch runs unless the route names another environment;
 - planner, heavy-review and arbiter;
 - independent code review;
 - builder and fixer;

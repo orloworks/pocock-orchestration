@@ -19,11 +19,15 @@ Today the run's lead runs on the Mac, and any role routed elsewhere becomes a re
 
 ## Acceptance criteria
 
-- [ ] Roles has the **Run lead** row and its no-environment default.
-- [ ] Launch's **T3** start and **Preflight** state the remote start and the checks run there, and the attended outcome on a miss.
-- [ ] T3.md says a role with no environment runs where the lead runs, and a writer is remote only when its environment differs from the lead's; the stage-3 attended rule and the CI gate fallback are restated against the lead's environment.
-- [ ] The guard proof is stated with its attended outcome.
-- [ ] Owner's thread reads the run thread by its environment.
-- [ ] One test per rule in `tests/test_skills.py`, each shown red first.
-- [ ] Restatement list returned: every sentence in `skills/`, `README.md`, `GLOSSARY.md`, `docs/` that says "this Mac", "the Mac" or "where the lead runs", each edited or standing.
+- [x] Roles has the **Run lead** row and its no-environment default.
+- [x] Launch's **T3** start and **Preflight** state the remote start and the checks run there, and the attended outcome on a miss.
+- [x] T3.md says a role with no environment runs where the lead runs, and a writer is remote only when its environment differs from the lead's; the stage-3 attended rule and the CI gate fallback are restated against the lead's environment.
+- [x] The guard proof is stated with its attended outcome.
+- [x] Owner's thread reads the run thread by its environment.
+- [x] One test per rule in `tests/test_skills.py`, each shown red first.
+- [x] Restatement list returned: every sentence in `skills/`, `README.md`, `GLOSSARY.md`, `docs/` that says "this Mac", "the Mac" or "where the lead runs", each edited or standing.
 - [ ] Pilot (lead): relaunch hestia-home with the run lead routed to `agents`; the report gives the guard proof result and the first unit's environment.
+
+## Comments
+
+**Builder, 2026-12-07.** Built on `t3-env-21/build`. Roles names the **run lead** route and setup's seed gains a Run lead row with no environment (the run starts where launch runs). Launch's **Preflight** checks the run lead's environment through a small read-only delegate before the run thread starts, and **Start**'s T3 adapter verifies the project, runs the resume search and calls `t3_thread_launch` in that environment. Brief resolves the lead on the Run lead route against that environment's capabilities. T3.md: a role with no environment runs where the lead runs, a writer is remote only when its environment differs from the lead's, the candidate fetch and the CI gate fallback happen in the lead's environment, and the "until stage 3" rule is replaced by the guard proof (block check before the first writer dispatch to a non-Mac environment, the lead's own included; attended until it passes). Owner's thread reads and messages the run thread with its environment's ID. Seven new tests in `tests/test_skills.py`, each red first; `test_t3_writer_route_off_the_mac_keeps_the_run_attended_next_to_the_guard_check` updated from the old "this Mac"/"stage 3" wording. Pilot box left for the lead.
