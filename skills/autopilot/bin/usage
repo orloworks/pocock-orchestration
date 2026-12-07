@@ -2,8 +2,10 @@
 """Print one assignment's observed provider usage from this machine's session log.
 
 Candidates are sessions whose first turn (the user input before the first usage
-record) contains the assignment ID. The session is the one candidate whose own
-assistant text returns that ID's result key. `usage --session FILE` reads one
+record) contains the assignment ID, plus Codex native children of a candidate that
+return it. The session is the one candidate whose own assistant text returns that
+ID's result key; candidates that start after its last record are not listed.
+`usage --session FILE` reads one
 named file instead. Counters a log does not carry print "absent".
 """
 
@@ -11,6 +13,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOTS = (  # (provider, root override, default root, patterns)
@@ -31,6 +34,16 @@ def rows(path):
                 continue  # a line cut off mid-write, or nested too deep to parse
             if isinstance(row, dict):
                 yield row
+
+
+def times(path):
+    """Record times in log order; a log without them is never bounded."""
+    for row in rows(path):
+        try:
+            stamp = datetime.fromisoformat(row.get("timestamp"))
+        except (TypeError, ValueError):
+            continue
+        yield stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
 
 
 def payload(row):
@@ -194,16 +207,50 @@ PROVIDERS = {
 }
 
 
-def sessions(assignment_id):
+def logs():
     for provider, variable, default, patterns in ROOTS:
         root = Path(os.environ.get(variable) or os.path.expanduser(default))
         for path in sorted(path for pattern in patterns for path in root.glob(pattern)):
-            try:
-                start = first_turn(provider, path)
-            except FileNotFoundError:
-                continue  # deleted between the glob and the open
-            if assignment_id in start:
-                yield provider, path
+            yield provider, path
+
+
+def sessions(assignment_id):
+    for provider, path in logs():
+        try:
+            start = first_turn(provider, path)
+        except FileNotFoundError:
+            continue  # deleted between the glob and the open
+        if assignment_id in start:
+            yield provider, path
+
+
+def codex_meta(path):
+    """Row 0's session_meta: the session's own id, and a native child's parent_thread_id."""
+    try:
+        for row in rows(path):
+            return payload(row) if row.get("type") == "session_meta" else {}
+    except FileNotFoundError:
+        pass  # deleted between the glob and the open
+    return {}
+
+
+def children(starts, assignment_id):
+    """A native child spawned without its parent's history may never see its own ID.
+
+    Only session_meta.parent_thread_id links it to its parent. It is a candidate when
+    its parent is one and its own assistant text returns the ID.
+    """
+    ids = {codex_meta(path).get("id") for provider, path in starts if provider == "codex"}
+    found = []
+    # rollout names start with the start time: a parent comes before its children
+    for path in sorted((path for provider, path in logs() if provider == "codex"), key=lambda p: p.name):
+        meta = codex_meta(path)
+        parent = meta.get("parent_thread_id")
+        if isinstance(parent, str) and parent in ids and ("codex", path) not in starts + found:
+            if returns("codex", path, assignment_id):
+                found.append(("codex", path))
+                ids.add(meta.get("id"))
+    return found
 
 
 RESULT_KEY = re.compile(r'"assignment_id"\s*:\s*"([^"]*)"')
@@ -227,17 +274,39 @@ def report(assignment_id):
     if not assignment_id:
         raise ValueError("empty assignment ID")
     starts = list(sessions(assignment_id))
-    if not starts:
-        raise ValueError("no session starts with that assignment ID")
+    starts += children(starts, assignment_id)
     matches = [match for match in starts if returns(*match, assignment_id)]
     if len(matches) != 1:
-        count = "1 session starts" if len(starts) == 1 else f"{len(starts)} sessions start"
-        returned = f"{len(matches)} return its result" if matches else "none returns its result"
-        files = ", ".join(str(path) for _, path in starts)  # candidates for --session
-        raise ValueError(f"{count} with that ID and {returned}: {files}")
+        if starts:
+            count = "1 session starts" if len(starts) == 1 else f"{len(starts)} sessions start"
+            returned = f"{len(matches)} return its result" if matches else "none returns its result"
+            files = ", ".join(str(path) for _, path in starts)  # candidates for --session
+            why = f"{count} with that ID and {returned}: {files}"
+        else:
+            why = "no session starts with that assignment ID"
+        strays = [
+            str(path)
+            for provider, path in logs()
+            if provider == "codex"
+            and ("codex", path) not in starts
+            and isinstance(codex_meta(path).get("parent_thread_id"), str)
+            and returns("codex", path, assignment_id)
+        ]
+        if strays:  # a worker that made up its own ID: measure it with --session
+            why += f"; a native child returns it, its parent is no candidate: {', '.join(strays)}"
+        raise ValueError(why)
     provider, path = matches[0]
-    # every attempt is charged to its arm: list the others so the lead can measure them too
-    return {**PROVIDERS[provider][5](path), "candidates": [str(path) for _, path in starts]}
+    end = None
+    for end in times(path):
+        pass
+    # every attempt is charged to its arm: list the others so the lead can measure them too.
+    # One that starts after the worker's last record (a measurement reading the logs) is none.
+    listed = [
+        str(other)
+        for _, other in starts
+        if end is None or (start := next(times(other), None)) is None or start <= end
+    ]
+    return {**PROVIDERS[provider][5](path), "candidates": listed}
 
 
 def one_session(path):
