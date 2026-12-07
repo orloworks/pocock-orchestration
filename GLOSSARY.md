@@ -14,7 +14,7 @@ The thread the owner launched a run from. It watches the run, relays the owner's
 A kind of delegated work in a run (planner, builder, fixer, reviewer, arbiter, …) that a role route is chosen for.
 
 **Role route**  
-The user's configured choice of harness and model for a delegated role, together with any authorized alternatives if that choice is unavailable.
+The user's configured choice of harness and model, and optionally T3 environment and project, for a delegated role, together with any authorized alternatives if that choice is unavailable.
 
 **Attempt**  
 One completed try at a ticket, a PR fix or a run unit. Failed attempts drive escalation. An expected red test does not count.

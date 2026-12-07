@@ -44,7 +44,7 @@ The `flows` skill (`skills/flows/`) is also available on its own: it maps the us
 
 ## Routes
 
-A route is the harness, model and options for one role. Routes are resolved in layers, and each later layer overrides the earlier one:
+A route is the harness, model and options for one role, and may also name a T3 environment and project. Routes are resolved in layers, and each later layer overrides the earlier one:
 
 1. the machine defaults in `~/.config/autopilot/routes.md`, which setup seeds;
 2. the repo overrides in `docs/agents/autopilot-routes.md`;
