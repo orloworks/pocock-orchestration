@@ -3807,12 +3807,12 @@ def test_run_first_turn_preflight_miss_settles_the_leads_thread() -> None:
 
 def test_run_stop_settles_the_leads_own_thread() -> None:
     _pinned(_stop_sentences(), "run's Stop", _has("settles its own thread"), "containing 'settles its own thread'",
-            "Under T3, the lead then sets its title's state to `done` or `stopped` and, when every writer is confirmed stopped, settles its own thread with `t3_thread_organize`, so only the owner's thread stays in the owner's list; otherwise the thread stays active so a resume finds it.")
+            "Under T3, the lead then sets its title's state to `done` or `stopped` and, once it has turned the guard off, settles its own thread with `t3_thread_organize`, so only the owner's thread stays in the owner's list; while the guard stays on for a writer, the thread stays active so a resume finds it.")
 
 
 def test_t3_unattended_run_names_the_title_update_and_the_settle() -> None:
     unattended = _flat(T3_GUIDE.read_text().split("## Unattended run", 1)[1].split("\n## ", 1)[0])
-    said = "The lead keeps its thread's title on its state with `t3_thread_update` (run's **First turn** in SKILL.md) and, when the run ends with every writer confirmed stopped, settles its own thread with `t3_thread_organize` (run's **Stop**)."
+    said = "The lead keeps its thread's title on its state with `t3_thread_update` (run's **First turn** in SKILL.md) and, once the run has ended and its guard is off, settles its own thread with `t3_thread_organize` (run's **Stop**)."
     assert said in unattended, f"T3.md's Unattended run must say: {said}"
 
 
