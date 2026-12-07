@@ -64,6 +64,7 @@ Each pack writes its own config into a repo. gstack's write collides with autopi
        {"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"~/.claude/skills/autopilot/bin/run-guard.sh"}]}]}}
        ```
      - `permissions.deny`: `Bash(git push --force *)`, `Bash(git push -f *)`, `Bash(git push origin main *)`, `Bash(git push origin main)`
+   - **Git identity, once per machine.** For each environment a writer route names, report yes or no for whether git `user.name` and `user.email` are set, never the values; the owner sets any that are missing. Under T3, the check runs on that machine through a small read-only delegate. With no routes file yet, run it after **Routes, once per machine** saves one.
    - Re-check the required packs with `skill` before going on.
 
 - **Routes, once per machine.** During **Packs**, if `~/.config/autopilot/routes.md` is missing, show the seed below, including the TDD worker default, and ask the owner before writing it. Never edit an existing routes file during setup. Under T3, save the adapter's exact IDs.
