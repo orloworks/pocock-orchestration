@@ -62,13 +62,34 @@ def test_codex_null_info_is_skipped_and_unlogged_counters_are_absent():
     assert got["quota"] == "absent"
 
 
+@pytest.mark.parametrize(
+    ("assignment_id", "name", "model", "counters"),
+    [
+        # the lead names both; the builder's brief names its TDD worker and its
+        # final result embeds the TDD worker's result after its own key
+        ("asg-pilot-build", "fixture-build", "gpt-fixture-model", (600, 300, 0, 30, 12)),
+        # a forked child names its ID only in the history copied from the builder,
+        # which also holds the builder's earlier result
+        ("asg-pilot-tdd", "fixture-tdd", "gpt-fixture-mini", (450, 250, 0, 60, 25)),
+    ],
+)
+def test_each_id_resolves_to_the_worker_that_returns_it(
+    assignment_id, name, model, counters
+):
+    got = report(assignment_id)
+    assert got["session_file"].endswith(f"-{name}.jsonl")
+    assert got["model"] == model
+    keys = ("uncached_input", "cache_read", "cache_write", "output", "reasoning_output")
+    assert tuple(got[key] for key in keys) == counters
+
+
 CLAUDE_SESSION = (
     FIXTURES / "claude/-fixture-project/11111111-1111-4111-8111-111111111111.jsonl"
 )
 
 
 def test_claude_session_counts_each_message_id_once():
-    # two messages, each logged twice; the lead log mentions the ID only later
+    # two messages, each logged twice, then a client-written <synthetic> one
     assert report("asg-claude-1") == {
         "provider": "claude",
         "model": "claude-fixture-model",
@@ -96,6 +117,17 @@ def test_no_session_starts_with_the_id(assignment_id):
     assert_error(run(assignment_id), "no session")
 
 
+def test_sessions_that_only_name_the_id_are_not_its_worker():
+    # the lead and a builder brief both name it; its result key appears only
+    # in a tool input, a tool result and a user turn, never in assistant text
+    assert_error(run("asg-never-returned"), "2 sessions start with that ID and none")
+
+
+def test_one_session_that_only_names_the_id_is_not_its_worker():
+    # the worker ran elsewhere; only the builder brief on this machine names it
+    assert_error(run("asg-remote-check"), "1 session starts with that ID and none")
+
+
 def test_missing_roots_match_nothing(tmp_path):
     checked = run("asg-codex-1", codex=tmp_path / "none", claude=tmp_path / "none")
     assert_error(checked, "no session")
@@ -108,6 +140,15 @@ def test_more_than_one_session_starts_with_the_id(tmp_path):
     assert_error(run("asg-claude-1", claude=tmp_path), "2 sessions")
 
 
+def test_log_that_vanishes_during_the_scan_is_skipped(tmp_path):
+    (tmp_path / "-one").mkdir()
+    shutil.copy(CLAUDE_SESSION, tmp_path / "-one")
+    (tmp_path / "-one/gone.jsonl").symlink_to(tmp_path / "deleted.jsonl")
+    checked = run("asg-claude-1", claude=tmp_path)
+    assert checked.returncode == 0, checked.stderr
+    assert json.loads(checked.stdout)["output"] == 150
+
+
 def test_unreadable_log(tmp_path):
     (tmp_path / "-one").mkdir()
     locked = tmp_path / "-one/locked.jsonl"
@@ -117,6 +158,48 @@ def test_unreadable_log(tmp_path):
         assert_error(run("asg-claude-1", claude=tmp_path), "cannot read")
     finally:
         locked.chmod(0o600)
+
+
+def test_claude_counter_missing_from_any_message_is_absent_not_zero():
+    # one message has no output_tokens_details, the other no cache-creation count
+    got = report("asg-claude-absent")
+    assert got["reasoning_output"] == got["cache_write"] == "absent"
+    assert (got["uncached_input"], got["cache_read"], got["output"]) == (6, 300, 20)
+    assert (got["first_turn_cache_write"], got["first_turn_cache_read"]) == (300, 0)
+
+
+def test_claude_subagent_transcript_is_its_own_session():
+    # its parent's brief names the ID and passes it in a tool call, not as text
+    got = report("asg-claude-tdd")
+    assert got["session_file"] == str(
+        CLAUDE_SESSION.with_suffix("") / "subagents/agent-fixture-tdd.jsonl"
+    )
+    assert got["model"] == "claude-fixture-small"
+    assert (got["uncached_input"], got["cache_write"], got["output"]) == (7, 900, 60)
+    assert got["reasoning_output"] == 12
+
+
+@pytest.mark.parametrize(
+    ("assignment_id", "expected"),
+    [
+        # ids that are objects or lists count as missing: each message once
+        (
+            "asg-claude-malformed",
+            {"model": "claude-fixture-model", "uncached_input": 2, "output": 6},
+        ),
+        # a non-object usage before the prompt does not end the first turn
+        (
+            "asg-codex-malformed",
+            {"model": "absent", "uncached_input": "absent", "output": 5},
+        ),
+    ],
+)
+def test_malformed_rows_never_raise(assignment_id, expected):
+    checked = run(assignment_id)
+    assert "Traceback" not in checked.stderr
+    assert checked.returncode == 0, checked.stderr
+    got = json.loads(checked.stdout)
+    assert {key: got[key] for key in expected} == expected
 
 
 @pytest.mark.parametrize("args", [(), ("asg-codex-1", "extra")])

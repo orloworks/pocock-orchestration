@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Print one assignment's observed provider usage from this machine's session log.
 
-The session is the one whose first turn (the user input before the first usage
-record) contains the assignment ID. Counters a log does not carry print "absent".
+Candidates are sessions whose first turn (the user input before the first usage
+record) contains the assignment ID. The session is the one candidate whose own
+assistant text returns that ID's result key. Counters a log does not
+carry print "absent".
 """
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 ROOTS = {
-    "codex": ("USAGE_CODEX_ROOT", "~/.codex/sessions", "**/rollout-*.jsonl"),
-    "claude": ("USAGE_CLAUDE_ROOT", "~/.claude/projects", "*/*.jsonl"),
+    "codex": ("USAGE_CODEX_ROOT", "~/.codex/sessions", ("**/rollout-*.jsonl",)),
+    # an in-process subagent's transcript is its own session, outside its parent's totals
+    "claude": ("USAGE_CLAUDE_ROOT", "~/.claude/projects", ("*/*.jsonl", "*/*/subagents/*.jsonl")),
 }
 ABSENT = "absent"
 
@@ -33,25 +37,56 @@ def payload(row):
     return value if isinstance(value, dict) else {}
 
 
+def codex_rows(path):
+    """A forked subagent rollout copies its parent's history before its own start.
+
+    The copy is the brief the child inherits, so the first-turn scan reads it; the
+    child's results and usage are only in its own rows.
+    """
+    start = None
+    for index, row in enumerate(rows(path)):
+        if index == 0 and row.get("type") == "session_meta":
+            start = payload(row).get("subagent_history_start_ordinal")
+        ordinal = row.get("ordinal")
+        if type(start) is int and type(ordinal) is int and ordinal < start:
+            continue
+        yield row
+
+
 def codex_usage(row):
     body = payload(row)
     info = body.get("info") if body.get("type") == "token_count" else None
-    return info.get("total_token_usage") if isinstance(info, dict) else None
+    usage = info.get("total_token_usage") if isinstance(info, dict) else None
+    return usage if isinstance(usage, dict) else None
+
+
+def joined(content):
+    """Text parts only: tool calls, tool results and thinking carry no "text"."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    parts = [part.get("text") for part in content if isinstance(part, dict)]
+    return " ".join(part for part in parts if isinstance(part, str))
 
 
 def codex_text(row):
     body = payload(row)
-    if body.get("type") != "message" or body.get("role") != "user":
-        return ""
-    content = body.get("content")
-    if not isinstance(content, list):
-        return ""
-    return " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    user = body.get("type") == "message" and body.get("role") == "user"
+    spawned = body.get("type") == "agent_message"  # a subagent's brief from its parent
+    return joined(body.get("content")) if user or spawned else ""
 
 
-def first_turn(path, usage, text):
+def codex_reply(row):
+    body = payload(row)
+    reply = body.get("type") == "message" and body.get("role") == "assistant"
+    return joined(body.get("content")) if reply else ""
+
+
+def first_turn(provider, path):
+    _, scan, usage, text, _, _ = PROVIDERS[provider]
     words = []
-    for row in rows(path):
+    for row in scan(path):
         if usage(row):
             break
         words.append(text(row))
@@ -70,7 +105,7 @@ def minus(left, right):
 def codex(path):
     first = last = quota = None
     model = ABSENT
-    for row in rows(path):
+    for row in codex_rows(path):
         body = payload(row)
         if row.get("type") == "turn_context" and isinstance(body.get("model"), str):
             model = body["model"]
@@ -101,18 +136,22 @@ def message(row):
     return value if isinstance(value, dict) else {}
 
 
+def claude_rows(path):
+    """Rows the client wrote itself (model "<synthetic>") are no provider usage."""
+    return (row for row in rows(path) if message(row).get("model") != "<synthetic>")
+
+
 def claude_usage(row):
     usage = message(row).get("usage") if row.get("type") == "assistant" else None
     return usage if isinstance(usage, dict) else None
 
 
 def claude_text(row):
-    content = message(row).get("content") if row.get("type") == "user" else None
-    if isinstance(content, str):
-        return content
-    if not isinstance(content, list):
-        return ""
-    return " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    return joined(message(row).get("content")) if row.get("type") == "user" else ""
+
+
+def claude_reply(row):
+    return joined(message(row).get("content")) if row.get("type") == "assistant" else ""
 
 
 def total(usages, key):
@@ -123,11 +162,12 @@ def total(usages, key):
 def claude(path):
     usages = {}  # one row per content entry repeats its message's usage
     model = ABSENT
-    for row in rows(path):
+    for row in claude_rows(path):
         usage = claude_usage(row)
         if usage:
-            usages[message(row).get("id") or len(usages)] = usage
-            model = message(row).get("model") or model
+            key, name = message(row).get("id"), message(row).get("model")
+            usages[key if isinstance(key, str) and key else object()] = usage
+            model = name if isinstance(name, str) and name else model
     counted = list(usages.values())
     first = counted[0] if counted else None
     details = [usage.get("output_tokens_details") for usage in counted]
@@ -147,29 +187,50 @@ def claude(path):
 
 
 PROVIDERS = {
-    "codex": (codex_usage, codex_text, codex),
-    "claude": (claude_usage, claude_text, claude),
+    # (own rows, first-turn rows, usage record, user text, assistant text, summary)
+    "codex": (codex_rows, rows, codex_usage, codex_text, codex_reply, codex),
+    "claude": (claude_rows, claude_rows, claude_usage, claude_text, claude_reply, claude),
 }
 
 
 def sessions(assignment_id):
-    for provider, (variable, default, pattern) in ROOTS.items():
+    for provider, (variable, default, patterns) in ROOTS.items():
         root = Path(os.environ.get(variable) or os.path.expanduser(default))
-        usage, text, _ = PROVIDERS[provider]
-        for path in sorted(root.glob(pattern)):
-            if assignment_id in first_turn(path, usage, text):
+        for path in sorted(path for pattern in patterns for path in root.glob(pattern)):
+            try:
+                start = first_turn(provider, path)
+            except FileNotFoundError:
+                continue  # deleted between the glob and the open
+            if assignment_id in start:
                 yield provider, path
 
 
+RESULT_KEY = re.compile(r'"assignment_id"\s*:\s*"([^"]*)"')
+
+
+def returns(provider, path, assignment_id):
+    """A result's own key comes first; a builder embeds its TDD worker's result after it."""
+    read, _, _, _, reply, _ = PROVIDERS[provider]
+    for row in read(path):
+        found = RESULT_KEY.search(reply(row))
+        if found and found.group(1) == assignment_id:
+            return True
+    return False
+
+
 def report(assignment_id):
-    matches = list(sessions(assignment_id))
-    if not matches:
+    """A lead or a builder names an ID in its first turn too; only the worker returns it."""
+    starts = list(sessions(assignment_id))
+    if not starts:
         raise ValueError("no session starts with that assignment ID")
-    if len(matches) > 1:
+    matches = [match for match in starts if returns(*match, assignment_id)]
+    if len(matches) != 1:
         files = ", ".join(str(path) for _, path in matches)
-        raise ValueError(f"{len(matches)} sessions start with that ID: {files}")
+        returned = f"{len(matches)} return its result: {files}" if matches else "none returns its result"
+        count = f"1 session starts" if len(starts) == 1 else f"{len(starts)} sessions start"
+        raise ValueError(f"{count} with that ID and {returned}")
     provider, path = matches[0]
-    return PROVIDERS[provider][2](path)
+    return PROVIDERS[provider][5](path)
 
 
 def main():
