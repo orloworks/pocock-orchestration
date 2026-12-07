@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"SENTINEL-PROMPT Lead: plan the fixture run."}}
+{"type":"assistant","message":{"id":"msg_lead_1","role":"assistant","model":"claude-fixture-model","content":[{"type":"text","text":"SENTINEL-REPLY"}],"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":0,"output_tokens":20}}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Dispatch asg-claude-1, asg-codex-1, asg-codex-2 and asg-lead-mention."}]}}
+{"type":"assistant","message":{"id":"msg_lead_2","role":"assistant","model":"claude-fixture-model","content":[{"type":"text","text":"SENTINEL-REPLY asg-lead-mention"}],"usage":{"input_tokens":5,"cache_creation_input_tokens":0,"cache_read_input_tokens":100,"output_tokens":20}}}

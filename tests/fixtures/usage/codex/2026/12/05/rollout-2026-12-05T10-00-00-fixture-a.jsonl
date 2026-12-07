@@ -1,0 +1,10 @@
+{"type":"session_meta","payload":{"id":"fixture-a","cwd":"/fixture","model_provider":"openai"}}
+{"type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"Fixture developer instructions."}]}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>fixture</environment_context>"}]}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"SENTINEL-PROMPT Build ticket asg-codex-1 test-first."}]}}
+{"type":"turn_context","payload":{"model":"gpt-fixture-model"}}
+{"type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"primary":{"used_percent":1.0,"window_minutes":300}}}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":200,"cache_write_input_tokens":800,"output_tokens":50,"reasoning_output_tokens":20,"total_tokens":1050}},"rate_limits":{"primary":{"used_percent":2.0,"window_minutes":300}}}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"SENTINEL-REPLY working on asg-codex-1"}]}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Also asg-later-only."}]}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":5000,"cached_input_tokens":3000,"cache_write_input_tokens":1500,"output_tokens":400,"reasoning_output_tokens":150,"total_tokens":5400}},"rate_limits":{"primary":{"used_percent":3.5,"window_minutes":300}}}}

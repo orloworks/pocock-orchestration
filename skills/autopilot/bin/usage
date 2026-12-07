@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Print one assignment's observed provider usage from this machine's session log.
+
+The session is the one whose first turn (the user input before the first usage
+record) contains the assignment ID. Counters a log does not carry print "absent".
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOTS = {
+    "codex": ("USAGE_CODEX_ROOT", "~/.codex/sessions", "**/rollout-*.jsonl"),
+    "claude": ("USAGE_CLAUDE_ROOT", "~/.claude/projects", "*/*.jsonl"),
+}
+ABSENT = "absent"
+
+
+def rows(path):
+    with open(path, encoding="utf-8", errors="replace") as log:
+        for line in log:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue  # a session still being written can end mid-line
+            if isinstance(row, dict):
+                yield row
+
+
+def payload(row):
+    value = row.get("payload")
+    return value if isinstance(value, dict) else {}
+
+
+def codex_usage(row):
+    body = payload(row)
+    info = body.get("info") if body.get("type") == "token_count" else None
+    return info.get("total_token_usage") if isinstance(info, dict) else None
+
+
+def codex_text(row):
+    body = payload(row)
+    if body.get("type") != "message" or body.get("role") != "user":
+        return ""
+    content = body.get("content")
+    if not isinstance(content, list):
+        return ""
+    return " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+
+
+def first_turn(path, usage, text):
+    words = []
+    for row in rows(path):
+        if usage(row):
+            break
+        words.append(text(row))
+    return " ".join(words)
+
+
+def get(usage, key):
+    value = usage.get(key) if isinstance(usage, dict) else None
+    return value if type(value) is int else ABSENT
+
+
+def minus(left, right):
+    return ABSENT if ABSENT in (left, right) else left - right
+
+
+def codex(path):
+    first = last = quota = None
+    model = ABSENT
+    for row in rows(path):
+        body = payload(row)
+        if row.get("type") == "turn_context" and isinstance(body.get("model"), str):
+            model = body["model"]
+        if body.get("type") == "token_count" and isinstance(body.get("rate_limits"), dict):
+            quota = body["rate_limits"]
+        usage = codex_usage(row)
+        if usage:
+            first = first or usage
+            last = usage
+    return {
+        "provider": "codex",
+        "model": model,
+        "session_file": str(path),
+        "uncached_input": minus(get(last, "input_tokens"), get(last, "cached_input_tokens")),
+        "cache_read": get(last, "cached_input_tokens"),
+        "cache_write": get(last, "cache_write_input_tokens"),
+        "output": get(last, "output_tokens"),
+        "reasoning_output": get(last, "reasoning_output_tokens"),
+        # the first cumulative count is the first request: the session's fixed start cost
+        "first_turn_cache_write": get(first, "cache_write_input_tokens"),
+        "first_turn_cache_read": get(first, "cached_input_tokens"),
+        "quota": quota or ABSENT,
+    }
+
+
+def message(row):
+    value = row.get("message")
+    return value if isinstance(value, dict) else {}
+
+
+def claude_usage(row):
+    usage = message(row).get("usage") if row.get("type") == "assistant" else None
+    return usage if isinstance(usage, dict) else None
+
+
+def claude_text(row):
+    content = message(row).get("content") if row.get("type") == "user" else None
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    return " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+
+
+def total(usages, key):
+    values = [get(usage, key) for usage in usages]
+    return ABSENT if not values or ABSENT in values else sum(values)
+
+
+def claude(path):
+    usages = {}  # one row per content entry repeats its message's usage
+    model = ABSENT
+    for row in rows(path):
+        usage = claude_usage(row)
+        if usage:
+            usages[message(row).get("id") or len(usages)] = usage
+            model = message(row).get("model") or model
+    counted = list(usages.values())
+    first = counted[0] if counted else None
+    details = [usage.get("output_tokens_details") for usage in counted]
+    return {
+        "provider": "claude",
+        "model": model,
+        "session_file": str(path),
+        "uncached_input": total(counted, "input_tokens"),
+        "cache_read": total(counted, "cache_read_input_tokens"),
+        "cache_write": total(counted, "cache_creation_input_tokens"),
+        "output": total(counted, "output_tokens"),
+        "reasoning_output": total(details, "thinking_tokens"),
+        "first_turn_cache_write": get(first, "cache_creation_input_tokens"),
+        "first_turn_cache_read": get(first, "cache_read_input_tokens"),
+        "quota": ABSENT,
+    }
+
+
+PROVIDERS = {
+    "codex": (codex_usage, codex_text, codex),
+    "claude": (claude_usage, claude_text, claude),
+}
+
+
+def sessions(assignment_id):
+    for provider, (variable, default, pattern) in ROOTS.items():
+        root = Path(os.environ.get(variable) or os.path.expanduser(default))
+        usage, text, _ = PROVIDERS[provider]
+        for path in sorted(root.glob(pattern)):
+            if assignment_id in first_turn(path, usage, text):
+                yield provider, path
+
+
+def report(assignment_id):
+    matches = list(sessions(assignment_id))
+    if not matches:
+        raise ValueError("no session starts with that assignment ID")
+    if len(matches) > 1:
+        files = ", ".join(str(path) for _, path in matches)
+        raise ValueError(f"{len(matches)} sessions start with that ID: {files}")
+    provider, path = matches[0]
+    return PROVIDERS[provider][2](path)
+
+
+def main():
+    try:
+        if len(sys.argv) != 2:
+            raise ValueError("usage: usage ASSIGNMENT_ID")
+        print(json.dumps(report(sys.argv[1])))
+    except ValueError as error:
+        print("usage:", error, file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"usage: cannot read {error.filename}: {error.strerror}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
