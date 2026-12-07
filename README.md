@@ -92,7 +92,7 @@ sequenceDiagram
   participant A as bin/acceptance
 
   You->>L: /autopilot launch
-  L->>L: Preflight: setup check, charter + acceptance.json merged,<br/>baseline acceptance, guard status per harness
+  L->>L: Preflight: setup check, charter + acceptance.json merged,<br/>baseline acceptance, guard status per harness, skill versions per environment
   L->>You: ask: fallback for a harness with no guard? (if needed)
   L->>L: Brief: run id, completion condition (/goal), turn bound
   L->>You: ask: Start this run? (recommended: start)
