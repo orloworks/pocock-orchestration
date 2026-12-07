@@ -12,9 +12,19 @@ USAGE = Path(__file__).resolve().parents[1] / "skills/autopilot/bin/usage"
 FIXTURES = Path(__file__).resolve().parent / "fixtures/usage"
 
 
-def run(*args, codex=FIXTURES / "codex", claude=FIXTURES / "claude"):
+def run(
+    *args,
+    codex=FIXTURES / "codex",
+    archived=FIXTURES / "codex-archived",
+    claude=FIXTURES / "claude",
+):
     assert USAGE.is_file(), "usage reader is missing"
-    env = {**os.environ, "USAGE_CODEX_ROOT": str(codex), "USAGE_CLAUDE_ROOT": str(claude)}
+    env = {
+        **os.environ,
+        "USAGE_CODEX_ROOT": str(codex),
+        "USAGE_CODEX_ARCHIVE_ROOT": str(archived),
+        "USAGE_CLAUDE_ROOT": str(claude),
+    }
     checked = subprocess.run([USAGE, *args], text=True, capture_output=True, env=env)
     assert "SENTINEL" not in checked.stdout + checked.stderr, "printed log content"
     return checked
@@ -86,6 +96,9 @@ def test_each_id_resolves_to_the_worker_that_returns_it(
 CLAUDE_SESSION = (
     FIXTURES / "claude/-fixture-project/11111111-1111-4111-8111-111111111111.jsonl"
 )
+LEAD_SESSION = (
+    FIXTURES / "claude/-fixture-project/22222222-2222-4222-8222-222222222222.jsonl"
+)
 
 
 def test_claude_session_counts_each_message_id_once():
@@ -120,30 +133,66 @@ def test_no_session_starts_with_the_id(assignment_id):
 def test_sessions_that_only_name_the_id_are_not_its_worker():
     # the lead and a builder brief both name it; its result key appears only
     # in a tool input, a tool result and a user turn, never in assistant text
-    assert_error(run("asg-never-returned"), "2 sessions start with that ID and none")
+    checked = run("asg-never-returned")
+    assert_error(checked, "2 sessions start with that ID and none")
+    assert LEAD_SESSION.name in checked.stderr
+    assert "-fixture-a.jsonl" in checked.stderr
 
 
 def test_one_session_that_only_names_the_id_is_not_its_worker():
     # the worker ran elsewhere; only the builder brief on this machine names it
-    assert_error(run("asg-remote-check"), "1 session starts with that ID and none")
+    checked = run("asg-remote-check")
+    assert_error(checked, "1 session starts with that ID and none")
+    assert "-fixture-build.jsonl" in checked.stderr
+
+
+def test_lead_quoting_a_result_first_is_ambiguous_not_a_wrong_pick():
+    # a reviewer here quoted another's result first, so no position rule picks
+    checked = run("asg-quoted")
+    assert_error(checked, "2 sessions start with that ID and 2 return")
+    assert LEAD_SESSION.name in checked.stderr
+    assert "55555555-5555-4555-8555-555555555555.jsonl" in checked.stderr
+
+
+def test_archived_codex_threads_are_searched():
+    got = report("asg-archived")
+    assert got["session_file"] == str(
+        FIXTURES / "codex-archived/rollout-2026-12-04T09-00-00-fixture-archived.jsonl"
+    )
+    assert (got["uncached_input"], got["output"]) == (50, 8)
 
 
 def test_missing_roots_match_nothing(tmp_path):
-    checked = run("asg-codex-1", codex=tmp_path / "none", claude=tmp_path / "none")
+    none = tmp_path / "none"
+    checked = run("asg-codex-1", codex=none, archived=none, claude=none)
     assert_error(checked, "no session")
 
 
-def test_more_than_one_session_starts_with_the_id(tmp_path):
-    for project in ("-one", "-two"):
+def test_more_than_one_session_returns_the_id(tmp_path):
+    # a retry that reused the ID, plus a lead that only names it
+    for project, session in (("-one", CLAUDE_SESSION), ("-two", CLAUDE_SESSION), ("-lead", LEAD_SESSION)):
         (tmp_path / project).mkdir()
-        shutil.copy(CLAUDE_SESSION, tmp_path / project)
-    assert_error(run("asg-claude-1", claude=tmp_path), "2 sessions")
+        shutil.copy(session, tmp_path / project)
+    checked = run("asg-claude-1", claude=tmp_path)
+    assert_error(checked, "3 sessions start with that ID and 2 return")
+    for project in ("-one", "-two", "-lead"):
+        assert f"{project}/" in checked.stderr
 
 
 def test_log_that_vanishes_during_the_scan_is_skipped(tmp_path):
     (tmp_path / "-one").mkdir()
     shutil.copy(CLAUDE_SESSION, tmp_path / "-one")
     (tmp_path / "-one/gone.jsonl").symlink_to(tmp_path / "deleted.jsonl")
+    checked = run("asg-claude-1", claude=tmp_path)
+    assert checked.returncode == 0, checked.stderr
+    assert json.loads(checked.stdout)["output"] == 150
+
+
+def test_deeply_nested_line_is_skipped(tmp_path):
+    (tmp_path / "-one").mkdir()
+    lines = CLAUDE_SESSION.read_text().splitlines(keepends=True)
+    lines.insert(1, "[" * 200_000 + "\n")
+    (tmp_path / "-one" / CLAUDE_SESSION.name).write_text("".join(lines))
     checked = run("asg-claude-1", claude=tmp_path)
     assert checked.returncode == 0, checked.stderr
     assert json.loads(checked.stdout)["output"] == 150
@@ -202,6 +251,35 @@ def test_malformed_rows_never_raise(assignment_id, expected):
     assert {key: got[key] for key in expected} == expected
 
 
-@pytest.mark.parametrize("args", [(), ("asg-codex-1", "extra")])
+@pytest.mark.parametrize(
+    ("name", "provider", "output"),
+    [
+        ("codex/2026/12/05/rollout-2026-12-05T10-00-00-fixture-a.jsonl", "codex", 400),
+        # the forked child: only its own rows count
+        ("codex/2026/12/05/rollout-2026-12-05T12-05-00-fixture-tdd.jsonl", "codex", 60),
+        # a lead or a retry: any file, matched or not
+        ("claude/-fixture-project/22222222-2222-4222-8222-222222222222.jsonl", "claude", 40),
+    ],
+)
+def test_session_option_reads_one_named_file(name, provider, output):
+    checked = run("--session", str(FIXTURES / name))
+    assert checked.returncode == 0, checked.stderr
+    got = json.loads(checked.stdout)
+    assert (got["provider"], got["session_file"]) == (provider, str(FIXTURES / name))
+    assert got["output"] == output
+
+
+def test_session_option_on_a_missing_file(tmp_path):
+    assert_error(run("--session", str(tmp_path / "rollout-gone.jsonl")), "cannot read")
+
+
+def test_empty_id_is_rejected():
+    # it would be in every first turn
+    assert_error(run(""), "empty assignment ID")
+
+
+@pytest.mark.parametrize(
+    "args", [(), ("asg-codex-1", "extra"), ("--session",), ("--session", "a", "b")]
+)
 def test_bad_usage(args):
-    assert_error(run(*args), "usage:")
+    assert_error(run(*args), "usage --session FILE")

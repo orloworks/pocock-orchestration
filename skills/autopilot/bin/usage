@@ -3,8 +3,8 @@
 
 Candidates are sessions whose first turn (the user input before the first usage
 record) contains the assignment ID. The session is the one candidate whose own
-assistant text returns that ID's result key. Counters a log does not
-carry print "absent".
+assistant text returns that ID's result key. `usage --session FILE` reads one
+named file instead. Counters a log does not carry print "absent".
 """
 
 import json
@@ -13,11 +13,12 @@ import re
 import sys
 from pathlib import Path
 
-ROOTS = {
-    "codex": ("USAGE_CODEX_ROOT", "~/.codex/sessions", ("**/rollout-*.jsonl",)),
+ROOTS = (  # (provider, root override, default root, patterns)
+    ("codex", "USAGE_CODEX_ROOT", "~/.codex/sessions", ("**/rollout-*.jsonl",)),
+    ("codex", "USAGE_CODEX_ARCHIVE_ROOT", "~/.codex/archived_sessions", ("rollout-*.jsonl",)),
     # an in-process subagent's transcript is its own session, outside its parent's totals
-    "claude": ("USAGE_CLAUDE_ROOT", "~/.claude/projects", ("*/*.jsonl", "*/*/subagents/*.jsonl")),
-}
+    ("claude", "USAGE_CLAUDE_ROOT", "~/.claude/projects", ("*/*.jsonl", "*/*/subagents/*.jsonl")),
+)
 ABSENT = "absent"
 
 
@@ -26,8 +27,8 @@ def rows(path):
         for line in log:
             try:
                 row = json.loads(line)
-            except ValueError:
-                continue  # a session still being written can end mid-line
+            except (ValueError, RecursionError):
+                continue  # a line cut off mid-write, or nested too deep to parse
             if isinstance(row, dict):
                 yield row
 
@@ -194,7 +195,7 @@ PROVIDERS = {
 
 
 def sessions(assignment_id):
-    for provider, (variable, default, patterns) in ROOTS.items():
+    for provider, variable, default, patterns in ROOTS:
         root = Path(os.environ.get(variable) or os.path.expanduser(default))
         for path in sorted(path for pattern in patterns for path in root.glob(pattern)):
             try:
@@ -220,24 +221,40 @@ def returns(provider, path, assignment_id):
 
 def report(assignment_id):
     """A lead or a builder names an ID in its first turn too; only the worker returns it."""
+    # shortcut: automatic matching assumes the worker's log is on this machine; when it is
+    # not, a lead or builder that quotes the worker's result is reported as that worker.
+    # Name the file with --session for a remote worker, a retry or any ambiguous case.
+    if not assignment_id:
+        raise ValueError("empty assignment ID")
     starts = list(sessions(assignment_id))
     if not starts:
         raise ValueError("no session starts with that assignment ID")
     matches = [match for match in starts if returns(*match, assignment_id)]
     if len(matches) != 1:
-        files = ", ".join(str(path) for _, path in matches)
-        returned = f"{len(matches)} return its result: {files}" if matches else "none returns its result"
-        count = f"1 session starts" if len(starts) == 1 else f"{len(starts)} sessions start"
-        raise ValueError(f"{count} with that ID and {returned}")
+        count = "1 session starts" if len(starts) == 1 else f"{len(starts)} sessions start"
+        returned = f"{len(matches)} return its result" if matches else "none returns its result"
+        files = ", ".join(str(path) for _, path in starts)  # candidates for --session
+        raise ValueError(f"{count} with that ID and {returned}: {files}")
     provider, path = matches[0]
     return PROVIDERS[provider][5](path)
 
 
+def one_session(path):
+    """Any session the lead names: a crashed worker, a retry that reused the ID."""
+    provider = "codex" if path.name.startswith("rollout-") else "claude"
+    return PROVIDERS[provider][5](path)
+
+
 def main():
+    args = sys.argv[1:]
     try:
-        if len(sys.argv) != 2:
-            raise ValueError("usage: usage ASSIGNMENT_ID")
-        print(json.dumps(report(sys.argv[1])))
+        if len(args) == 2 and args[0] == "--session":
+            result = one_session(Path(args[1]))
+        elif len(args) == 1 and args[0] != "--session":
+            result = report(args[0])
+        else:
+            raise ValueError("usage ASSIGNMENT_ID | usage --session FILE")
+        print(json.dumps(result))
     except ValueError as error:
         print("usage:", error, file=sys.stderr)
         return 2
