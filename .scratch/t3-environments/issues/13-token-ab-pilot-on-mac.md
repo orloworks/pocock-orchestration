@@ -4,7 +4,7 @@ Status: ready-for-human
 Category: enhancement
 Blocked by: 11, 12
 Weight: Standard. Its numbers decide whether ticket 12 is kept or reverted.
-Decisions: None
+Decisions: the bar counts cache writes, because Claude reports nearly all input as cache reads and writes; Codex cache writes are logged as 0 and stay unmeasured (owner, 2026-12-06)
 Stage: 1, token efficiency. Attended pilot: yes. Mac only.
 
 ## Parent
@@ -19,7 +19,7 @@ The amendment's definition and bar are the script; quote them in the brief:
 
 > One TDD worker, builder and independent reviewer chain on the same fixture, base, roles and models, where every result passes `check-result`, the builder reproduces the red, and the review is `CLEAN`.
 
-> Proposed adoption bar (a proposal, not a measured value): with three chains in each arm on the Mac, the median per-chain uncached input plus output, including the lead's share, falls by at least 15%, with no rise in retries or rejections and every gate passing.
+> Proposed adoption bar (a proposal, not a measured value): with three chains in each arm on the Mac, the median per-chain uncached input plus cache writes plus output, including the lead's share, falls by at least 15%, with no rise in retries or rejections and every gate passing.
 
 ## Files
 
