@@ -1,6 +1,6 @@
 # 07: A remote writer starts from the exact base, and the lead fetches and verifies its exact candidate
 
-Status: ready-for-agent
+Status: resolved (reviewed CLEAN 2026-12-06)
 Category: enhancement
 Blocked by: 06 (shares `T3.md`)
 Weight: Standard. It decides which commit the lead integrates.
