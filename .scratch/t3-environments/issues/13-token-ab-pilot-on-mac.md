@@ -13,7 +13,7 @@ Stage: 1, token efficiency. Attended pilot: yes. Mac only.
 
 ## What to build
 
-In the disposable Mac fixture used by ticket 05, run three equivalent chains (TDD worker, builder, independent reviewer) with briefs from the commit before ticket 12, and three with briefs from the commit after it. Hold routing, base, roles, providers and models fixed across both arms. Use the bidirectional pilot's Claude lead, Codex builder and reviewer, and Claude TDD worker. Alternate the arms, so time of day and cache warmth fall on both. Write the report below this ticket.
+In the disposable Mac fixture used by ticket 05, run three equivalent chains (TDD worker, builder, independent reviewer) with briefs from the commit before ticket 12, and three with briefs from the commit after it. Before: `d81b00d` (ticket 11 merged, ticket 12 not; it already has the 07 follow-up `36212af`). After: `c6fbbbb` (ticket 12 merged; its skill text equals `dcbf44d`). The two differ only in ticket 12's `T3.md` and test changes. Hold routing, base, roles, providers and models fixed across both arms. Use the bidirectional pilot's Claude lead, Codex builder and reviewer, and Claude TDD worker. Alternate the arms, so time of day and cache warmth fall on both. Write the report below this ticket.
 
 The amendment's definition and bar are the script; quote them in the brief:
 
