@@ -16,3 +16,13 @@ In the ticket 08 pilot, the lead dispatched the Geekom builder with worktree iso
 ## What to decide
 
 T3.md either says that a remote writer's brief must tell the worker to create its own worktree under `.claude/worktrees/<assignment ID>` from the base ref, and that the lead removes that worktree at **Finish**, or it says to launch remote writers with `t3_thread_launch` and a worktree workspace strategy. A test pins whichever is chosen.
+
+## Acceptance criteria
+
+- [x] T3.md says in one line that T3 does not offer worktree isolation for a delegate in a linked environment, and a remote writer's brief tells the worker to fetch the base ref and work in its own detached worktree under `.claude/worktrees/<assignment ID>`, leaving the checkout's own branch and files untouched (`skills/autopilot/T3.md`, **Plan and build**).
+- [x] The lead removes that worktree at **Finish**, after the candidate is verified, without force (`skills/autopilot/T3.md`, **Finish**).
+- [x] Tests pin both (`tests/test_skills.py`: `test_t3_remote_writer_brief_has_the_worker_make_its_own_detached_worktree`, `test_t3_finish_has_the_lead_remove_the_remote_writer_worktree_after_verifying`).
+
+## Comments
+
+- 2026-12-07, builder. Took the option the pilot proved (the worker's own detached worktree), not `t3_thread_launch`. `isolation=worktree` is now requested only for a builder that is not a remote writer. Both tests were red, then green.

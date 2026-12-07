@@ -3882,3 +3882,32 @@ def test_t3_finish_keeps_the_candidate_ref_until_the_lead_has_verified_it() -> N
 
 def test_t3_acceptance_runner_stays_a_lead_host_command() -> None:
     assert T3_GUIDE.read_text().count("bin/acceptance") == 1, "ticket 07's text sends no acceptance run to a worker"
+
+
+# t3-environments 16: a remote writer works in its own detached worktree, because T3 offers no isolation there.
+def test_t3_remote_writer_brief_has_the_worker_make_its_own_detached_worktree() -> None:
+    para = t3_paragraph("make the exact base reachable")
+    for token in (
+        "does not offer worktree isolation for a delegate in a linked environment",
+        "fetch the base ref",
+        "detached worktree",
+        "`.claude/worktrees/<assignment ID>`",
+        "own branch and files untouched",
+    ):
+        assert token in para, f"the remote-writer worktree rule must say '{token}'"
+    assert "that is not a remote writer" in para, "isolation=worktree must not be requested for a remote writer"
+
+
+def test_t3_finish_has_the_lead_remove_the_remote_writer_worktree_after_verifying() -> None:
+    finish = T3_GUIDE.read_text().split("## Finish\n")[1]
+    para = next(p for p in finish.split("\n\n") if "candidate ref" in p)
+    for token in ("removes a remote writer's `.claude/worktrees/<assignment ID>` worktree", "after that verification", "without force"):
+        assert token in para, f"Finish's remote-worktree rule must say '{token}'"
+
+
+# t3-environments 17: setup reports whether each writer environment has a git identity, never its values.
+def test_setup_reports_git_identity_per_writer_environment_without_values() -> None:
+    setup = SKILL.read_text().split("## `/autopilot setup`")[1].split("1. **Pocock.**")[0]
+    para = next(p for p in setup.split("\n   - ") if p.startswith("**Git identity, once per machine.**"))
+    for token in ("writer route names", "`user.name`", "`user.email`", "yes or no", "never the values", "owner sets", "small read-only delegate"):
+        assert token in para, f"setup's git identity check must say '{token}'"
