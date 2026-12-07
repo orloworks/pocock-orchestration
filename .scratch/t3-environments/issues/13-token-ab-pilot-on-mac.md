@@ -1,6 +1,6 @@
 # 13: Attended A/B pilot: the same chain on the Mac, before and after the compact brief
 
-Status: ready-for-human
+Status: resolved (2026-12-07)
 Category: enhancement
 Blocked by: 11, 12
 Weight: Standard. Its numbers decide whether ticket 12 is kept or reverted.
@@ -62,5 +62,5 @@ Cells are uncached input / cache write / output = bar contribution; "–" is Cod
 
 **Cleanup.** All six lead threads settled (their children were already settled). Scoped `lsof -a -d cwd +D <worktree>` returned no lines for all six worktrees, none had tracked changes or untracked files, and all six were removed without force; `git worktree list` shows only the fixture root, and the T3 worktree folder for the fixture is empty. The six candidate branches remain in the fixture repo as evidence.
 
-**Decision (pending the owner).** Per the spec, below the bar the change is reverted and the measurement kept.
+**Decision (owner, 2026-12-07): revert ticket 12 and keep the measurement**, as the spec says below the bar. Revert `1433380` restores `T3.md` and `tests/test_skills.py` to `d81b00d` exactly. The reviewer's saving (−18.5%) is the lead for any later attempt: a brief that drops other roles' contracts for the reviewer alone would need its own A/B.
 

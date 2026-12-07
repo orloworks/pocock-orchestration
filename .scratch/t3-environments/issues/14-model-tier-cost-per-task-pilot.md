@@ -1,6 +1,6 @@
 # 14: Attended pilot: priced cost per accepted task, lower-tier routes against all-Opus
 
-Status: ready-for-human
+Status: ready-for-human (13 resolved 2026-12-07: both arms use the brief at `d81b00d`, since ticket 12 was reverted)
 Category: enhancement
 Blocked by: 11; 13 (so the brief version is fixed in both arms)
 Weight: Standard. Its result may change default role routes.

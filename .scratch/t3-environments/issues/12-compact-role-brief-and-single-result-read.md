@@ -1,6 +1,6 @@
 # 12: Each brief carries only its own role's contract, and the lead reads a result once
 
-Status: ready-for-agent
+Status: reverted (ticket 13 missed the bar; revert 1433380, owner 2026-12-07)
 Category: enhancement
 Blocked by: 11 for the merge only (the baseline must exist before the brief changes reach live runs). 07 resolved (b1d9f4c); building on `token/12-compact-brief` from that commit.
 Weight: Standard. It changes every T3 brief.
