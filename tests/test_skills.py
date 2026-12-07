@@ -3889,33 +3889,60 @@ def portable_text() -> str:
     return T3_GUIDE.read_text().split("### Portable assignment")[1].split("### Result examples")[0]
 
 
-def test_t3_brief_carries_only_its_roles_contract_and_cites_shared_text_at_a_pinned_sha() -> None:
-    para = next((p for p in portable_text().split("\n\n") if "pinned commit SHA" in p), "")
-    for token in ("only its own role's", "status values", "field types", "example", "pinned commit SHA", "cannot read"):
-        assert token in para, f"Portable assignment's brief-contents rule must say '{token}'"
+def test_t3_brief_carries_only_its_roles_contract_and_cites_shared_text_at_its_base_revision() -> None:
+    portable = portable_text()
+    for sentence in (
+        "The brief carries only its own role's contract: the exact status values, the field types that role uses, and that role's one example.",
+        "Cite text that every brief shares at the brief's base revision, which the worker verifies before editing, and inline anything not committed at that base.",
+        "A worker that cannot read a cited path at that revision returns `blocked` naming it.",
+    ):
+        assert sentence in portable, f"Portable assignment must say: {sentence}"
+    for old in (
+        "Copy the exact status values, applicable field types, and role example into the brief",
+        "Include instructions inline or cite repository content at a named revision.",
+    ):
+        assert old not in T3_GUIDE.read_text(), f"T3.md must drop the superseded rule: {old}"
 
 
 def test_t3_brief_puts_the_shared_pinned_text_first_and_the_assignment_last() -> None:
-    para = next((p for p in portable_text().split("\n\n") if "byte-identical" in p), "")
-    for token in ("shared, pinned text first", "sibling briefs", "assignment's text last", "same provider and model", "cache"):
-        assert token in para, f"Portable assignment's brief-order rule must say '{token}'"
+    assert (
+        "Put the shared, pinned text first, byte-identical across sibling briefs, and the assignment's text last,"
+        " so sibling sessions on the same provider and model can read the shared prefix from the cache." in portable_text()
+    ), "Portable assignment must order the shared pinned text first and the assignment's text last"
 
 
-def test_t3_small_tasks_stay_with_the_host_tool_or_owning_session_under_the_small_task_rule() -> None:
+def test_t3_small_tasks_get_no_portable_brief_and_follow_the_small_task_rule() -> None:
     assert "Use the small-task role for bounded library lookups" in T3_GUIDE.read_text(), "the cited small-task rule must exist"
-    para = next((p for p in portable_text().split("\n\n") if "small-task rule" in p), "")
-    for token in ("Bounded lookups", "single deterministic commands", "host tool", "owning session", "no new delegate"):
-        assert token in para, f"Portable assignment's small-task line must say '{token}'"
+    portable = portable_text()
+    assert (
+        "Bounded lookups and single deterministic commands get no portable brief:"
+        " they follow the small-task rule at the top of this guide." in portable
+    ), "Portable assignment must send small tasks to the small-task rule"
+    assert "owning session" not in portable, "Portable assignment must not restate the small-task rule's placement"
 
 
-def test_t3_nested_tdd_brief_gets_only_the_tdd_workers_contract() -> None:
-    para = next((p for p in portable_text().split("\n\n") if "nested TDD" in p), "")
-    assert "nested TDD worker's brief carries the TDD worker's contract only" in para, "a nested TDD brief must carry the TDD worker's contract only"
+def test_t3_builder_brief_carries_its_nested_tdd_workers_brief_with_that_contract_only() -> None:
+    assert (
+        "A builder's brief that authorizes a nested TDD worker also carries that worker's brief as a separate block,"
+        " with the TDD worker's contract only, which the builder passes on unchanged." in portable_text()
+    ), "the builder's brief must carry the nested TDD worker's brief, with that worker's contract only"
+
+
+def test_t3_builder_brief_tells_the_builder_to_read_its_tdd_workers_result_once() -> None:
+    assert (
+        "That brief tells the builder to take the TDD worker's result once, from its completion payload,"
+        " and to read the worker's thread only when the payload has no valid result block." in portable_text()
+    ), "the builder's own brief must carry the read-once rule for its TDD worker's result"
 
 
 def test_t3_lead_and_builder_read_a_child_result_once_from_its_completion_payload() -> None:
-    para = next((p for p in plan_and_build_text().split("\n\n") if "completion payload" in p), "")
-    for token in ("lead", "builder awaiting its TDD worker", "once", "thread activity", "**Retry and resume**", "`check-result` rejects"):
-        assert token in para, f"Plan and build's result-read rule must say '{token}'"
+    build = plan_and_build_text()
+    for sentence in (
+        "The lead, and a builder awaiting its TDD worker (its brief says so), take each child's result once, from its completion payload.",
+        "Read the full thread activity only under **Retry and resume** or when `check-result` rejects the result.",
+    ):
+        assert sentence in build, f"Plan and build must say: {sentence}"
+    assert build.count("thread activity") == 1, "Plan and build names the thread-activity read only in its read-once rule"
     retry = T3_GUIDE.read_text().split("## Retry and resume\n")[1].split("## Unattended run")[0]
-    assert "activity reads are for recovery" in retry, "Retry and resume must keep the activity read for recovery"
+    assert "The lead's live reads of a child's result use the completion payload under **Plan and build**." in retry
+    assert "These activity reads are for recovery" not in retry, "a replacement orchestrator may still collect a finished result from activity"
