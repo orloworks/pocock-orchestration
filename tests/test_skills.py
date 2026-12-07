@@ -3840,3 +3840,45 @@ def test_t3_capability_discovery_and_matching_are_per_selected_environment() -> 
     text = T3.read_text()
     assert "once per dispatching thread and selected environment" in text
     assert "against the selected environment's capability result" in text
+
+
+# t3-environments 07: a remote writer starts from the exact base; the lead fetches and verifies its exact candidate.
+def plan_and_build_text() -> str:
+    return T3_GUIDE.read_text().split("## Plan and build\n")[1].split("## Retry and resume")[0]
+
+
+def test_t3_lead_makes_the_base_reachable_before_a_remote_dispatch() -> None:
+    para = t3_paragraph("make the exact base reachable")
+    for token in ("remote writer", "selected project", "before"):
+        assert token in para, f"the base-reachability rule must say '{token}'"
+
+
+def test_t3_brief_requires_the_worker_to_verify_its_checkout_before_editing() -> None:
+    brief = T3_GUIDE.read_text().split("### Portable assignment")[1].split("### Result examples")[0]
+    para = next(p for p in brief.split("\n\n") if "checkout revision" in p)
+    for token in ("base revision", "before editing", "blocked", "observed"):
+        assert token in para, f"the worker's checkout check must say '{token}'"
+
+
+def test_t3_remote_writer_result_names_candidate_ref_and_sha() -> None:
+    brief = T3_GUIDE.read_text().split("### Portable assignment")[1].split("### Result examples")[0]
+    assert "`remote`" in brief and "`candidate_ref`" in brief, "the brief and record must name `remote` and `candidate_ref`"
+    row = next(x for x in brief.splitlines() if x.startswith("| Builder"))
+    assert "candidate_ref" in row, "the builder row must carry the candidate ref"
+
+
+def test_t3_lead_fetches_and_confirms_the_candidate_without_the_worker_session() -> None:
+    para = next(p for p in plan_and_build_text().split("\n\n") if "candidate_ref" in p)
+    for token in ("fetch", "confirm", "without the worker's session", "tracker", "Record", "before"):
+        assert token in para, f"the candidate-fetch rule must say '{token}'"
+
+
+def test_t3_finish_keeps_the_candidate_ref_until_the_lead_has_verified_it() -> None:
+    finish = T3_GUIDE.read_text().split("## Finish\n")[1]
+    para = next(p for p in finish.split("\n\n") if "candidate ref" in p)
+    for token in ("fetched", "SHA", "check evidence", "retain"):
+        assert token in para, f"Finish's candidate-ref rule must say '{token}'"
+
+
+def test_t3_acceptance_runner_stays_a_lead_host_command() -> None:
+    assert T3_GUIDE.read_text().count("bin/acceptance") == 1, "ticket 07's text sends no acceptance run to a worker"

@@ -199,3 +199,52 @@ def test_portable_worker_examples_pass_the_checker(tmp_path, role):
     checked = run(tmp_path, assignment(role), header + json.dumps(sample))
     assert checked.returncode == 0, checked.stderr
     assert "accepted completed" in checked.stdout
+
+
+REF = "refs/autopilot/run-ticket-attempt/candidate"
+
+
+def remote_builder(**evidence):
+    record = assignment(remote=True)
+    base = {"candidate": HEAD, "checks": ["pytest passed"], "reproduced_failures": ["test_total: expected 3, got 0"]}
+    return record, result(record, {**base, **evidence})
+
+
+@pytest.mark.parametrize("role", ["builder", "fixer"])
+def test_remote_writer_returns_its_candidate_ref(tmp_path, role):
+    record = assignment(role, remote=True)
+    evidence = {"candidate": HEAD, "checks": ["pytest passed"], "candidate_ref": REF}
+    if role == "builder":
+        evidence["reproduced_failures"] = ["test_total: expected 3, got 0"]
+    checked = run(tmp_path, record, json.dumps(result(record, evidence)))
+    assert checked.returncode == 0, checked.stderr
+
+
+def test_remote_writer_without_a_candidate_ref_is_rejected(tmp_path):
+    record, output = remote_builder()
+    assert_error(run(tmp_path, record, json.dumps(output)), "candidate ref")
+
+
+@pytest.mark.parametrize("ref", ["main", "refs/heads/a b", "refs/heads/../x", "", 7])
+def test_invalid_candidate_ref_is_rejected(tmp_path, ref):
+    record, output = remote_builder(candidate_ref=ref)
+    assert_error(run(tmp_path, record, json.dumps(output)), "candidate ref")
+
+
+def test_local_writer_needs_no_candidate_ref(tmp_path):
+    record = assignment(remote=False)
+    output = result(record, {"candidate": HEAD, "checks": ["pytest passed"], "reproduced_failures": ["t: red"]})
+    assert run(tmp_path, record, json.dumps(output)).returncode == 0
+
+
+def test_invalid_remote_flag_is_rejected(tmp_path):
+    record = assignment(remote="yes")
+    assert_error(run(tmp_path, record, "{}"), "remote flag")
+
+
+def test_portable_remote_builder_example_passes_the_checker(tmp_path):
+    guide = CHECK.parent.parent.joinpath("T3.md").read_text()
+    section = guide.split("### Result examples\n", 1)[1].split("## Route editor", 1)[0]
+    sample = json.loads(section.split("```json\n", 1)[1].split("\n```", 1)[0])["remote-builder"]
+    checked = run(tmp_path, assignment(remote=True), json.dumps(sample))
+    assert checked.returncode == 0, checked.stderr
