@@ -3959,7 +3959,7 @@ def test_roles_ci_gate_runs_where_the_lead_runs_unless_its_route_names_another_e
 
 def test_roles_ci_gate_falls_back_to_the_lead_and_the_run_report_says_why() -> None:
     para = roles_ci_gate()
-    for token in ("unreachable", "toolchain", "run report", "why"):
+    for token in ("unreachable", "probe", "run report", "why", "A red suite is never a reason to fall back", "any `exit=N` after a passing probe is the suite's result"):
         assert token in para, f"Roles' CI gate fallback must say '{token}'"
 
 
@@ -3977,13 +3977,13 @@ def test_t3_ci_gate_lead_confirms_sha_and_exit_before_pushing_then_cleans_up() -
 
 def test_t3_ci_gate_fallback_is_for_an_unreachable_environment_never_for_a_red_suite() -> None:
     text = ci_gate_section()
-    for token in ("unreachable", "toolchain", "run report", "red suite is not a fallback"):
+    for token in ("unreachable", "probe fails", "never as `exit=N`", "run report", "red suite is not a fallback"):
         assert token in text, f"T3.md's CI gate fallback must say '{token}'"
 
 
 def test_setup_seed_has_a_ci_gate_row_with_no_environment() -> None:
     row = seed_rows()["ci gate"]
-    assert "environment" not in row[1], "the seed's CI gate row names no environment"
+    assert row[2].strip() == "" and "agents" not in " ".join(row), "the seed's CI gate row names no environment or fallback"
     bullet = re.search(r"(?ms)^- \*\*Routes, once per machine\.\*\*.*?(?=^1\. )", SKILL.read_text()).group(0)
     assert "names no environment" in bullet, "setup must say the seed's CI gate row names no environment"
 

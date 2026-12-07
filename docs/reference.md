@@ -67,7 +67,7 @@ The roles are:
 - triage;
 - retrospective;
 - small read-only tasks;
-- CI gate, which runs the repo's CI entry point before a push or merge, where the lead runs unless its route names another environment.
+- CI gate, which runs the repo's CI entry point before the lead pushes a branch or merges, where the lead runs unless its route names another environment.
 
 Attempt 2 of a ticket keeps its route. Attempt 3 and later fixer rounds escalate to the role's escalation route.
 
