@@ -1,0 +1,27 @@
+# 19: The full-suite gate runs on the machine its route names
+
+Status: ready-for-agent
+Category: enhancement
+Blocked by: None
+Stage: 3. Owner's yes, 2026-12-07 (D19).
+
+## Why
+
+The full suite runs before every push and every merge. That load runs on the Mac, which every session shares. The Geekom (`agents`) is idle capacity, and ticket 07 already moves an exact candidate between machines.
+
+## What to build
+
+- **Route.** Add a **CI gate** role to Roles. Its route may name an environment, as ticket 06 allows. With no route, the gate runs where the lead runs, as it does today.
+- **Flow.** When the route names another environment:
+  1. The lead pushes the candidate to `refs/autopilot/<id>/candidate`, not to the branch.
+  2. A small delegate on that environment fetches that SHA into its own worktree, as ticket 16 sets up. It runs the repo's CI entry point and returns three things: the SHA, the log's last line, and `exit=N`.
+  3. The lead confirms that the SHA matches and that the exit is 0. Only then does it push the branch or merge. It then deletes the ref and has the worktree removed.
+- **Fallback.** If the environment is unreachable or its toolchain is missing, the gate runs on the Mac. The run report says that it did, and why.
+- **Routes seed.** Setup's seed table gains a **CI gate** row with no environment. The owner's machine routes file names `agents`.
+
+## Acceptance criteria
+
+- [ ] Roles and T3.md state the gate route, the flow and the fallback.
+- [ ] Tests pin each.
+- [ ] Restatement list returned. It includes every sentence in `skills/`, `README.md` and `docs/` that says the suite runs on the local machine.
+- [ ] Pilot: the next push of this repo goes through the gate on `agents`. The report gives the SHA, the last line and the exit.
