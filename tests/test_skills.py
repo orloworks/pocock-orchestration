@@ -3832,5 +3832,11 @@ def test_t3_tdd_worker_in_another_environment_or_project_is_unavailable() -> Non
 
 def test_t3_writer_route_off_the_mac_keeps_the_run_attended_next_to_the_guard_check() -> None:
     guard = t3_paragraph("run-guard.sh status")
-    for token in ("builder, TDD worker, fixer, merger", "not this Mac", "attended", "stage 3"):
+    for token in ("builder, TDD worker, fixer, merger", "effective environment is not this Mac", "attended", "stage 3"):
         assert token in guard, f"the run-guard paragraph must say '{token}'"
+
+
+def test_t3_capability_discovery_and_matching_are_per_selected_environment() -> None:
+    text = T3.read_text()
+    assert "once per dispatching thread and selected environment" in text
+    assert "against the selected environment's capability result" in text
