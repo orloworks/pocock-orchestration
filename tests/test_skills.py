@@ -3360,7 +3360,7 @@ def test_live_sizing_plan_auto_end_does_not_hold_to_spec_for_a_resize_entry_at_s
 # run-stops 01 (spec decision 2): an open entry holds only its own tickets, unless the whole spec rests on it.
 PLAN_END_OPEN_ENTRY = [
     "When grilling clears the frontier, or what is left of it waits on open `human` entries, run the **Architecture** step through the **Spec and slice** step and finish with the spec and its tickets.",
-    "An open `human` entry holds only its own tickets, not `to-spec`: the plan writes the spec, publishes as ready the tickets that name neither the entry's decision nor a question on its waiting branch, and the rest wait for the owner: each build brief names them, as under live sizing.",
+    "An open `human` entry holds only its own tickets, not `to-spec`: the plan writes the spec, publishes as ready the tickets that name neither the entry's decision nor a question on its waiting branch, and the rest wait for the owner: build's **Show the order** leaves them out.",
     "A decision the whole spec rests on (every ticket would name it) still holds `to-spec`, and the plan ends with the decision list from [Ask](#ask).",
 ]
 
@@ -3799,9 +3799,15 @@ def test_run_first_turn_keeps_the_t3_title_on_the_runs_state() -> None:
     assert said in first, f"run's First turn must say: {said}"
 
 
+def test_build_show_the_order_leaves_out_tickets_waiting_on_an_open_entry() -> None:
+    text = SKILL.read_text()
+    assert "- **Waiting tickets.** Leave out each ticket that waits on an open `human` entry, as the end of `plan --auto` says, and list it as waiting with the entry's ID; the build goes on without it." in text, \
+        "build's Show the order must leave out tickets waiting on an open human entry, inside a run or not"
+
+
 def test_run_first_turn_preflight_miss_settles_the_leads_thread() -> None:
     text = (ROOT / "skills/autopilot/SKILL.md").read_text()
-    assert "and stop; under T3 the lead first sets its title's state to `stopped` and settles its own thread." in text, \
+    assert "then under T3 set the title's state to `stopped` and settle its own thread once the guard is off, and stop." in text, \
         "a Preflight miss in run's First turn must set the title to stopped and settle the lead's thread"
 
 
