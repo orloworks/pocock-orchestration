@@ -199,6 +199,7 @@ Clone this repo and link the skill so it loads in every project:
 git clone https://github.com/orloworks/pocock-orchestration.git ~/Projects/pocock-orchestration
 ln -s ~/Projects/pocock-orchestration/skills/autopilot ~/.claude/skills/autopilot
 ln -s ~/Projects/pocock-orchestration/skills/flows ~/.claude/skills/flows
+ln -s ~/Projects/pocock-orchestration/skills/autopilot ~/.claude/skills/ap   # optional: /ap as a short name for /autopilot
 ```
 
 For Codex, link both skill directories under `~/.agents/skills/` using the same commands with that destination. Open a fresh T3 Codex session in the target repository and invoke `$autopilot setup`. Use `$autopilot routes` to see or change effective routes. See the [T3 execution guide](skills/autopilot/T3.md).
