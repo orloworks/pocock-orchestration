@@ -5,8 +5,8 @@ Candidates are sessions whose first turn (the user input before the first usage
 record) contains the assignment ID, plus Codex native children of a candidate that
 return it. The session is the one candidate whose own assistant text returns that
 ID's result key; candidates that start after its last record are not listed.
-`usage --session FILE` reads one
-named file instead. Counters a log does not carry print "absent".
+`usage --session FILE` reads one named file instead. Counters a log does not carry
+print "absent".
 """
 
 import json
@@ -40,8 +40,8 @@ def times(path):
     """Record times in log order; a log without them is never bounded."""
     for row in rows(path):
         try:
-            stamp = datetime.fromisoformat(row.get("timestamp"))
-        except (TypeError, ValueError):
+            stamp = datetime.fromisoformat(row.get("timestamp").replace("Z", "+00:00"))  # 3.10 rejects "Z"
+        except (AttributeError, TypeError, ValueError):  # no timestamp, or not a string
             continue
         yield stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
 
@@ -300,6 +300,8 @@ def report(assignment_id):
     for end in times(path):
         pass
     # every attempt is charged to its arm: list the others so the lead can measure them too.
+    # shortcut: a retry that starts after this session ended is not listed; the lead, which
+    # knows its retries, measures it with --session.
     # One that starts after the worker's last record (a measurement reading the logs) is none.
     listed = [
         str(other)
