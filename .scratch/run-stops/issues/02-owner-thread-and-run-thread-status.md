@@ -22,9 +22,15 @@ Quote spec decision 3; it is the contract.
 
 ## Acceptance criteria
 
-- [ ] Launch names the owner thread's rename and the run thread's title with state, and the resume search still finds an old lead by prefix.
-- [ ] **Owner's thread** says the owner talks only there or on the parent issue.
-- [ ] The lead updates the title on each state change (the four states named) and settles its thread at the end.
-- [ ] One test per rule in `tests/test_skills.py`, each shown red first.
-- [ ] Restatement list returned.
-- [ ] `tests/test_skills.py` is green.
+- [x] Launch names the owner thread's rename and the run thread's title with state, and the resume search still finds an old lead by prefix.
+- [x] **Owner's thread** says the owner talks only there or on the parent issue.
+- [x] The lead updates the title on each state change (the four states named) and settles its thread at the end.
+- [x] One test per rule in `tests/test_skills.py`, each shown red first.
+- [x] Restatement list returned.
+- [x] `tests/test_skills.py` is green.
+
+## Comments
+
+- 2026-12-07, builder:
+
+Built on `run-stops/build`. Launch's **T3** start renames the launching thread `<repo> · owner` with `t3_thread_update`, searches for the title prefix `autopilot run <run id>` on a resume, keeps the launch title and says the lead appends ` · <state>`. **Owner's thread**: the owner talks only there or with a 👍 on the parent issue; nobody types in the run thread. Run's **First turn** names the four states and the update on each state change; run's **Stop** sets the final state and settles the lead's own thread with `t3_thread_organize`. `T3.md` Unattended run names both calls. README, `docs/` and `GLOSSARY.md` restatements stand (none contradicts). New tests: `test_launch_t3_renames_the_owners_thread_and_finds_an_old_lead_by_title_prefix`, `test_owners_thread_is_the_only_place_the_owner_talks`, `test_run_first_turn_keeps_the_t3_title_on_the_runs_state`, `test_run_stop_settles_the_leads_own_thread`, `test_t3_unattended_run_names_the_title_update_and_the_settle`. No existing test pinned the old wording.

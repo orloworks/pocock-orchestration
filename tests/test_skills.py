@@ -3773,6 +3773,43 @@ def test_glossary_owners_thread_is_t3_only() -> None:
     assert "In Claude Code without T3, one session is both." in glossary
 
 
+# run-stops 02 (spec decision 3): one thread for the owner, and the run thread's title shows its state.
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_launch_t3_renames_the_owners_thread_and_finds_an_old_lead_by_title_prefix() -> None:
+    start = _flat(section("launch").split("   - **T3.**", 1)[1].split("5. **Owner's thread.**", 1)[0])
+    for said in (
+        "Rename this thread `<repo> · owner` with `t3_thread_update`.",
+        "For a resume, first `t3_thread_search` for the title prefix `autopilot run <run id>`,",
+        "The lead appends ` · <state>` to that title (run's **First turn**).",
+    ):
+        assert said in start, f"launch's Start T3 adapter must say: {said}"
+
+
+def test_owners_thread_is_the_only_place_the_owner_talks() -> None:
+    said = "The owner talks only in this thread or with a 👍 on the parent issue, and it relays the answer; nobody types in the run thread."
+    assert said in _flat(_owners_thread_step()), f"launch's Owner's thread must say: {said}"
+
+
+def test_run_first_turn_keeps_the_t3_title_on_the_runs_state() -> None:
+    first = _flat(run_section().split("**First turn.**", 1)[1].split("**Each turn:**", 1)[0])
+    said = "Under T3, the lead titles its thread `autopilot run <run id> · <state>`, where state is `running`, `waiting on you (<entry IDs>)`, `stopped` or `done`, and updates it with `t3_thread_update` whenever the state changes."
+    assert said in first, f"run's First turn must say: {said}"
+
+
+def test_run_stop_settles_the_leads_own_thread() -> None:
+    _pinned(_stop_sentences(), "run's Stop", _has("settles its own thread"), "containing 'settles its own thread'",
+            "Under T3, the lead then sets its title's state to `done` or `stopped` and settles its own thread with `t3_thread_organize`, so only the owner's thread stays in the owner's list.")
+
+
+def test_t3_unattended_run_names_the_title_update_and_the_settle() -> None:
+    unattended = _flat(T3_GUIDE.read_text().split("## Unattended run", 1)[1].split("\n## ", 1)[0])
+    said = "The lead keeps its thread's title on its state with `t3_thread_update` (run's **First turn** in SKILL.md) and, when the run ends, settles its own thread with `t3_thread_organize` (run's **Stop**)."
+    assert said in unattended, f"T3.md's Unattended run must say: {said}"
+
+
 def test_harden_rows_name_the_decision_review() -> None:
     assert "for repeat mistakes, then the decision review. Needs pstack." in README.read_text()
     assert "lint rules or tests, then the decision review. Needs pstack." in (ROOT / "docs" / "reference.md").read_text()
