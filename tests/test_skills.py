@@ -3856,7 +3856,7 @@ def test_t3_lead_makes_the_base_reachable_before_a_remote_dispatch() -> None:
 def test_t3_brief_requires_the_worker_to_verify_its_checkout_before_editing() -> None:
     brief = T3_GUIDE.read_text().split("### Portable assignment")[1].split("### Result examples")[0]
     para = next(p for p in brief.split("\n\n") if "checkout revision" in p)
-    for token in ("base revision", "before editing", "blocked", "observed"):
+    for token in ("base revision", "before editing", "blocked", "the observed one in `reason`"):
         assert token in para, f"the worker's checkout check must say '{token}'"
 
 
