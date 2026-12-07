@@ -1,6 +1,6 @@
 # 05: Attended pilot: one Codex assignment on this Mac, through the portable handoff
 
-Status: ready-for-human
+Status: resolved; owner go for Stage 2 given 2026-12-05 (D5: build stages 1 and 2 before the product run)
 Category: enhancement
 Blocked by: 04
 Weight: Standard. An attended run that drops a reply on purpose and must not start a second writer.

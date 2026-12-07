@@ -1,6 +1,6 @@
 # 04: The builder reproduces the TDD worker's red in the shared checkout before editing production code
 
-Status: ready-for-agent
+Status: resolved (audit of 3953725, 2026-12-06)
 Category: enhancement
 Blocked by: 03 (shares `## Roles` and `T3.md`)
 Weight: Lite. Two rules on an existing handoff, with clear criteria.

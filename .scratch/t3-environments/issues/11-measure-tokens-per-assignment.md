@@ -1,6 +1,6 @@
 # 11: Measure observed tokens per assignment, and baseline the Mac pilot chains
 
-Status: draft (needs-triage)
+Status: ready-for-agent
 Category: enhancement
 Blocked by: None
 Weight: Standard. Adds an executable in `skills/autopilot/bin/` whose numbers decide whether ticket 12 stays.

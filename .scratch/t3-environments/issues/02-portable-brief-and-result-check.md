@@ -1,6 +1,6 @@
 # 02: Every T3 delegate gets a portable brief, and its result passes a check before the run advances
 
-Status: ready-for-agent
+Status: resolved (audit of 3953725, 2026-12-06)
 Category: enhancement
 Blocked by: None (can start immediately)
 Weight: Standard. It adds an executable in `skills/autopilot/bin/` that gates every delegate's result.
