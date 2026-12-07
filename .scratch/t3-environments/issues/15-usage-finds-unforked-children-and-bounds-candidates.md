@@ -1,6 +1,6 @@
 # 15: `usage` finds a Codex child that was not forked, and stops counting later sessions as candidates
 
-Status: ready-for-agent
+Status: resolved (merged with 2bab368, 2026-12-07)
 Category: bug
 Blocked by: None
 Weight: Small. One executable in `skills/autopilot/bin/` and its test.
