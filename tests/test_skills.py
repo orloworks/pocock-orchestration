@@ -4113,6 +4113,11 @@ def test_t3_ci_gate_falls_back_to_the_leads_environment() -> None:
     assert "run the gate in the lead's environment" in ci_gate_section()
 
 
+def test_launch_stop_turns_the_guard_off_in_the_leads_environment() -> None:
+    assert "`~/.claude/skills/autopilot/bin/run-guard.sh off <run id>`, run in the lead's environment (through a small delegate there when it isn't this thread's)." in SKILL.read_text(), \
+        "launch's stop command must turn the guard off where the lead runs"
+
+
 def test_owners_thread_reads_the_run_thread_by_its_environment() -> None:
     said = "When the run lead runs in another environment, the owner's thread reads and messages the run thread with that environment's ID."
     assert said in _flat(_owners_thread_step()), f"launch's Owner's thread must say: {said}"
