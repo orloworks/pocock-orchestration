@@ -1,6 +1,6 @@
 # 17: Setup checks for a commit identity on every machine that runs a writer
 
-Status: needs-triage
+Status: resolved (reviewed 2026-12-07; F1 and N1-N3 fixed by the lead)
 Category: bug
 Blocked by: None
 Stage: 3. Found by the ticket 08 pilot.

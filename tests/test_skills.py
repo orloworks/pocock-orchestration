@@ -3911,3 +3911,14 @@ def test_setup_reports_git_identity_per_writer_environment_without_values() -> N
     para = next(p for p in setup.split("\n   - ") if p.startswith("**Git identity, once per machine.**"))
     for token in ("writer route names", "`user.name`", "`user.email`", "yes or no", "never the values", "owner sets", "small read-only delegate"):
         assert token in para, f"setup's git identity check must say '{token}'"
+
+
+def test_setup_identity_check_waits_for_a_routes_file() -> None:
+    assert "With no routes file yet, run it after **Routes, once per machine** saves one." in SKILL.read_text()
+
+
+def test_t3_remote_worktree_removal_runs_in_its_environment_and_spares_parked_work() -> None:
+    text = T3.read_text()
+    assert "through a small delegate in that environment; a parked or unverified assignment keeps it" in text
+    assert "For a remote builder, that checkout is the builder's `.claude/worktrees/<assignment ID>` worktree." in text
+

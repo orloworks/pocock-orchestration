@@ -1,6 +1,6 @@
 # 16: A writer delegated to a linked environment gets no worktree of its own
 
-Status: needs-triage
+Status: resolved (reviewed 2026-12-07; F1 and N1-N3 fixed by the lead)
 Category: bug
 Blocked by: None
 Stage: 3. Found by the ticket 08 pilot.
@@ -26,3 +26,5 @@ T3.md either says that a remote writer's brief must tell the worker to create it
 ## Comments
 
 - 2026-12-07, builder. Took the option the pilot proved (the worker's own detached worktree), not `t3_thread_launch`. `isolation=worktree` is now requested only for a builder that is not a remote writer. Both tests were red, then green.
+
+- 2026-12-07, review N4 (standing, pre-existing): the security and review delegates in T3.md **Plan and build** still ask for worktree isolation, which a linked environment rejects. It matters only once a reviewer is routed off the Mac; stage 3 covers it.
