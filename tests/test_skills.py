@@ -3781,7 +3781,7 @@ def _flat(text: str) -> str:
 def test_launch_t3_renames_the_owners_thread_and_finds_an_old_lead_by_title_prefix() -> None:
     start = _flat(section("launch").split("   - **T3.**", 1)[1].split("5. **Owner's thread.**", 1)[0])
     for said in (
-        "Rename this thread `<repo> · owner` with `t3_thread_update`.",
+        "Rename this thread `master · <repo>` with `t3_thread_update`.",
         "For a resume, first `t3_thread_search` for the title prefix `autopilot run <run id>`,",
         "The lead appends ` · <state>` to that title (run's **First turn**).",
     ):

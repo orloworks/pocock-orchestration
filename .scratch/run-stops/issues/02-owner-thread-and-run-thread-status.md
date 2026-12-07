@@ -1,6 +1,6 @@
 # 02: The owner talks in one thread, and the run thread's title shows its state
 
-Status: open
+Status: resolved (reviewed and rechecked 2026-12-07; F1, F2, N1, N2 and the recheck's F1 and N1 fixed by the lead; gated on agents at ac51ac5, 771 passed, exit=0)
 Category: enhancement
 Blocked by: None
 Weight: Lite. Launch's **T3** start and **Owner's thread**, T3.md.
@@ -34,3 +34,5 @@ Quote spec decision 3; it is the contract.
 - 2026-12-07, builder:
 
 Built on `run-stops/build`. Launch's **T3** start renames the launching thread `<repo> · owner` with `t3_thread_update`, searches for the title prefix `autopilot run <run id>` on a resume, keeps the launch title and says the lead appends ` · <state>`. **Owner's thread**: the owner talks only there or with a 👍 on the parent issue; nobody types in the run thread. Run's **First turn** names the four states and the update on each state change; run's **Stop** sets the final state and settles the lead's own thread with `t3_thread_organize`. `T3.md` Unattended run names both calls. README, `docs/` and `GLOSSARY.md` restatements stand (none contradicts). New tests: `test_launch_t3_renames_the_owners_thread_and_finds_an_old_lead_by_title_prefix`, `test_owners_thread_is_the_only_place_the_owner_talks`, `test_run_first_turn_keeps_the_t3_title_on_the_runs_state`, `test_run_stop_settles_the_leads_own_thread`, `test_t3_unattended_run_names_the_title_update_and_the_settle`. No existing test pinned the old wording.
+
+- 2026-12-07, lead. Owner's ruling: the owner's thread is titled `master · <repo>`, not `<repo> · owner`.

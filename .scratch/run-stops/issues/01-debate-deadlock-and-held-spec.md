@@ -1,6 +1,6 @@
 # 01: A debate deadlock applies the charter's escalate line, and an open entry holds only its own tickets
 
-Status: open
+Status: resolved (reviewed and rechecked 2026-12-07; F1, F2, N1, N2 and the recheck's F1 and N1 fixed by the lead; gated on agents at ac51ac5, 771 passed, exit=0)
 Category: bug
 Blocked by: None
 Weight: Lite. Two rules in Ask and plan's **End**.
