@@ -3922,3 +3922,73 @@ def test_t3_remote_worktree_removal_runs_in_its_environment_and_spares_parked_wo
     assert "through a small delegate in that environment; a parked or unverified assignment keeps it" in text
     assert "For a remote builder, that checkout is the builder's `.claude/worktrees/<assignment ID>` worktree." in text
 
+
+
+# t3-environments 18: Preflight compares every other routed machine's skills with the Mac, and updates nothing.
+def preflight_versions_bullet() -> str:
+    preflight = section("launch").split("2. **Brief.**")[0]
+    return next(b for b in preflight.split("\n   - ") if b.startswith("Before the first dispatch to an environment"))
+
+
+def test_preflight_compares_each_other_environments_skills_with_the_mac() -> None:
+    bullet = preflight_versions_bullet()
+    for token in ("other than the dispatching thread's", "the autopilot commit", "the gstack version", "a hash of each Pocock skill the briefs name", "small read-only delegate"):
+        assert token in bullet, f"Preflight's skill-version check must say '{token}'"
+
+
+def test_preflight_version_mismatch_keeps_the_run_attended_and_updates_nothing() -> None:
+    bullet = preflight_versions_bullet()
+    for token in ("mismatch", "keeps the run attended", "never updates", "mid-run"):
+        assert token in bullet, f"Preflight's skill-version outcome must say '{token}'"
+
+
+# t3-environments 19: the full-suite gate runs on the machine its route names, and falls back to the lead's.
+def roles_ci_gate() -> str:
+    return next(p for p in roles_text().split("\n\n") if p.startswith("**CI gate**"))
+
+
+def ci_gate_section() -> str:
+    return T3_GUIDE.read_text().split("## CI gate\n")[1].split("\n## ")[0]
+
+
+def test_roles_ci_gate_runs_where_the_lead_runs_unless_its_route_names_another_environment() -> None:
+    para = roles_ci_gate()
+    for token in ("CI entry point", "no environment", "where the lead runs", "another environment", "SHA", "exit=N", "only when"):
+        assert token in para, f"Roles' CI gate must say '{token}'"
+
+
+def test_roles_ci_gate_falls_back_to_the_lead_and_the_run_report_says_why() -> None:
+    para = roles_ci_gate()
+    for token in ("unreachable", "toolchain", "run report", "why"):
+        assert token in para, f"Roles' CI gate fallback must say '{token}'"
+
+
+def test_t3_ci_gate_pushes_the_candidate_ref_and_never_the_branch() -> None:
+    text = ci_gate_section()
+    for token in ("refs/autopilot/<assignment ID>/candidate", "never the branch", "small delegate", "own detached worktree", "CI entry point", "the SHA, the last line of the log and `exit=N`"):
+        assert token in text, f"T3.md's CI gate flow must say '{token}'"
+
+
+def test_t3_ci_gate_lead_confirms_sha_and_exit_before_pushing_then_cleans_up() -> None:
+    text = ci_gate_section()
+    for token in ("SHA equals the candidate", "exit is 0", "Only then", "deletes the ref", "without force"):
+        assert token in text, f"T3.md's CI gate confirmation must say '{token}'"
+
+
+def test_t3_ci_gate_fallback_is_for_an_unreachable_environment_never_for_a_red_suite() -> None:
+    text = ci_gate_section()
+    for token in ("unreachable", "toolchain", "run report", "red suite is not a fallback"):
+        assert token in text, f"T3.md's CI gate fallback must say '{token}'"
+
+
+def test_setup_seed_has_a_ci_gate_row_with_no_environment() -> None:
+    row = seed_rows()["ci gate"]
+    assert "environment" not in row[1], "the seed's CI gate row names no environment"
+    bullet = re.search(r"(?ms)^- \*\*Routes, once per machine\.\*\*.*?(?=^1\. )", SKILL.read_text()).group(0)
+    assert "names no environment" in bullet, "setup must say the seed's CI gate row names no environment"
+
+
+def test_merge_gate_reads_the_ci_gate_not_a_local_run() -> None:
+    gate = SKILL.read_text().split("**The merge gate**")[1].split("Then run `gh pr merge")[0]
+    assert "green locally" not in gate and "CI gate" in gate, "the merge gate's CI item must name the CI gate role"
+    assert "green locally" not in (ROOT / "docs" / "how-it-works.md").read_text(), "how-it-works' merge gate list must match"

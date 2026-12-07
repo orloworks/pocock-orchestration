@@ -66,7 +66,8 @@ The roles are:
 - TDD worker;
 - triage;
 - retrospective;
-- small read-only tasks.
+- small read-only tasks;
+- CI gate, which runs the repo's CI entry point before a push or merge, where the lead runs unless its route names another environment.
 
 Attempt 2 of a ticket keeps its route. Attempt 3 and later fixer rounds escalate to the role's escalation route.
 

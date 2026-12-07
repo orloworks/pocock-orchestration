@@ -93,7 +93,7 @@ The merge gate passes only when every one of these holds on the PR's current hea
 - Prove passed, if it ran;
 - every ticket review opens with CLEAN for its candidate, and the PR review with CLEAN for the head;
 - `/security-review` is CLEAN for the head, if it was triggered;
-- the repo's CI entry point is green locally.
+- the repo's CI entry point is green for the head, as the CI gate role returns it: it runs where the lead runs unless its route names another environment.
 
 ### Unattended: launch and run
 
@@ -109,7 +109,7 @@ sequenceDiagram
   participant A as bin/acceptance
 
   You->>L: /autopilot launch
-  L->>L: Preflight: setup check, charter + acceptance.json merged,<br/>baseline acceptance, guard status per harness
+  L->>L: Preflight: setup check, charter + acceptance.json merged,<br/>baseline acceptance, guard status per harness, skill versions per environment
   L->>You: ask: fallback for a harness with no guard? (if needed)
   L->>L: Brief: run id, completion condition (/goal), turn bound
   L->>You: ask: Start this run? (recommended: start)

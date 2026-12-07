@@ -21,7 +21,11 @@ The full suite runs before every push and every merge. That load runs on the Mac
 
 ## Acceptance criteria
 
-- [ ] Roles and T3.md state the gate route, the flow and the fallback.
-- [ ] Tests pin each.
-- [ ] Restatement list returned. It includes every sentence in `skills/`, `README.md` and `docs/` that says the suite runs on the local machine.
+- [x] Roles and T3.md state the gate route, the flow and the fallback (`SKILL.md` Roles, **CI gate**; `T3.md`, `## CI gate`).
+- [x] Tests pin each (`tests/test_skills.py`, the `t3-environments 19` block: Roles route, Roles fallback, T3 flow, T3 confirmation and cleanup, T3 fallback, seed row, merge gate).
+- [x] Restatement list returned (in the builder's report). It includes every sentence in `skills/`, `README.md` and `docs/` that says the suite runs on the local machine.
 - [ ] Pilot: the next push of this repo goes through the gate on `agents`. The report gives the SHA, the last line and the exit.
+
+## Comments
+
+- 2026-12-06, builder. Added the **CI gate** role to Roles, a `## CI gate` section to `T3.md`, a seed row, and reworded the merge gate's last item (also in `docs/how-it-works.md`) from "green locally" to the role's result. `~/.config/autopilot/routes.md` is untouched; the lead adds the `agents` route. The pilot item stays open for the lead. All seven new tests were red, then green.

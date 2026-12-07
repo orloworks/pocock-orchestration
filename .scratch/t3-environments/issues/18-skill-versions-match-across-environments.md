@@ -15,6 +15,10 @@ Before the first dispatch to an environment other than the dispatching thread's,
 
 ## Acceptance criteria
 
-- [ ] **Preflight** states the comparison and the attended outcome on mismatch.
-- [ ] A test pins it.
-- [ ] Restatement list returned.
+- [x] **Preflight** states the comparison and the attended outcome on mismatch (`skills/autopilot/SKILL.md`, launch's **Preflight**, the bullet beginning "Before the first dispatch to an environment").
+- [x] A test pins it (`tests/test_skills.py`: `test_preflight_compares_each_other_environments_skills_with_the_mac`, `test_preflight_version_mismatch_keeps_the_run_attended_and_updates_nothing`).
+- [x] Restatement list returned (in the builder's report).
+
+## Comments
+
+- 2026-12-06, builder. Added one Preflight bullet. The mismatch outcome is a Preflight miss, so run's **First turn** stops and reports it, and an attended launch reports it and waits for the owner to update that machine. Both tests were red, then green. README and how-it-works diagrams gained "skill versions per environment".
