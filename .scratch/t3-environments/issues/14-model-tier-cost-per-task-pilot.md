@@ -1,10 +1,10 @@
 # 14: Attended pilot: priced cost per accepted task, lower-tier routes against all-Opus
 
-Status: draft (needs-triage)
+Status: ready-for-human
 Category: enhancement
 Blocked by: 11; 13 (so the brief version is fixed in both arms)
 Weight: Standard. Its result may change default role routes.
-Decisions: None
+Decisions: cost is API list price, with Codex's observed quota (`rate_limits`) reported alongside, since Claude's logs carry no quota field (owner, 2026-12-06)
 Stage: 1, token efficiency. Attended pilot: yes. Mac only. It changes no saved route. A route change after it is a `routes set` with the owner's yes.
 
 ## Parent
@@ -30,7 +30,7 @@ This ticket file only. A defect found in 11, 12 or 13 is filed as a new ticket.
 
 ## Acceptance criteria
 
-- [ ] A price table: model, uncached input, cache write, cache read and output price, with the source URL and the date read. Prices are not taken from memory.
+- [ ] A price table: model, uncached input, cache write, cache read and output price, with the source URL and the date read. Prices are not taken from memory. Codex sessions also show their observed quota from `bin/usage`, or `absent`.
 - [ ] Per chain and per role: `bin/usage` output, session count, cache writes against reads, attempts and escalations, and `check-result` lines.
 - [ ] Per arm and fixture: total priced cost across all attempts divided by accepted assignments, and the median per accepted chain. An absent counter, or an arm with no accepted chain, makes that comparison inconclusive.
 - [ ] The comparison against the spec's proposed tier bar, per role, with the n. The report says plainly what was met and what was not.

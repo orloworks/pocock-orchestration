@@ -1,8 +1,8 @@
 # 12: Each brief carries only its own role's contract, and the lead reads a result once
 
-Status: draft (needs-triage)
+Status: ready-for-agent
 Category: enhancement
-Blocked by: 11 (the baseline must exist before the brief changes)
+Blocked by: 11 (the baseline must exist before the brief changes); 07 (shares `T3.md`: the orchestrating thread builds 06 and 07 first, owner 2026-12-06)
 Weight: Standard. It changes every T3 brief.
 Decisions: None
 Stage: 1, token efficiency. Reversible: revert if ticket 13 misses the bar.

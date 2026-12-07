@@ -1,6 +1,6 @@
 # 13: Attended A/B pilot: the same chain on the Mac, before and after the compact brief
 
-Status: draft (ready-for-human once 11 and 12 land)
+Status: ready-for-human
 Category: enhancement
 Blocked by: 11, 12
 Weight: Standard. Its numbers decide whether ticket 12 is kept or reverted.

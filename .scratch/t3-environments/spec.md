@@ -63,7 +63,7 @@ Owner priority: the same accepted assignment should cost fewer tokens. This amen
 
 Proposed adoption bar (a proposal, not a measured value): with three chains in each arm on the Mac, the median per-chain uncached input plus output, including the lead's share, falls by at least 15%, with no rise in retries or rejections and every gate passing. Below that bar, the change is reverted and the measurement kept. The tier comparison has its own proposed bar: a tiered route is adopted for a role when its median priced cost per accepted assignment is at least 25% lower than the all-Opus arm on both fixtures, with no gate regression. Escalations count against the tiered arm.
 
-Proposed order. Start measurement alongside Stage 2 routing and transfer. Give tickets 06 and 07 the first edit to `T3.md`, then apply ticket 12 and run the Mac comparison. Compare both brief versions against the same routing revision so the experiment isolates the brief and result changes. The attended Geekom pilot can proceed when its own prerequisites clear.
+Order (owner, 2026-12-06). Ticket 11 builds now, alongside Stage 2 routing and transfer; it adds files and edits no shared one. Tickets 06 and 07 get the first edit to `T3.md`, built by the orchestrating thread, then ticket 12 applies and the Mac comparison runs. Cost in the tier comparison is API list price, with Codex's observed quota reported alongside. Compare both brief versions against the same routing revision so the experiment isolates the brief and result changes. The attended Geekom pilot can proceed when its own prerequisites clear.
 
 ## Further Notes
 
