@@ -3911,13 +3911,13 @@ def test_t3_brief_puts_the_shared_pinned_text_first_and_the_assignment_last() ->
     ), "Portable assignment must order the shared pinned text first and the assignment's text last"
 
 
-def test_t3_small_tasks_get_no_portable_brief_and_follow_the_small_task_rule() -> None:
+def test_t3_small_tasks_follow_the_small_task_rule() -> None:
     assert "Use the small-task role for bounded library lookups" in T3_GUIDE.read_text(), "the cited small-task rule must exist"
     portable = portable_text()
     assert (
-        "Bounded lookups and single deterministic commands get no portable brief:"
-        " they follow the small-task rule at the top of this guide." in portable
+        "Bounded lookups and single deterministic commands follow the small-task rule at the top of this guide." in portable
     ), "Portable assignment must send small tasks to the small-task rule"
+    assert "get no portable brief" not in portable, "a small-task delegate still gets a brief, so check-result can accept its result"
     assert "owning session" not in portable, "Portable assignment must not restate the small-task rule's placement"
 
 
@@ -3930,7 +3930,7 @@ def test_t3_builder_brief_carries_its_nested_tdd_workers_brief_with_that_contrac
 
 def test_t3_builder_brief_tells_the_builder_to_read_its_tdd_workers_result_once() -> None:
     assert (
-        "That brief tells the builder to take the TDD worker's result once, from its completion payload,"
+        "The builder's brief also tells the builder to take the TDD worker's result once, from its completion payload,"
         " and to read the worker's thread only when the payload has no valid result block." in portable_text()
     ), "the builder's own brief must carry the read-once rule for its TDD worker's result"
 
@@ -3939,7 +3939,7 @@ def test_t3_lead_and_builder_read_a_child_result_once_from_its_completion_payloa
     build = plan_and_build_text()
     for sentence in (
         "The lead, and a builder awaiting its TDD worker (its brief says so), take each child's result once, from its completion payload.",
-        "Read the full thread activity only under **Retry and resume** or when `check-result` rejects the result.",
+        "The lead reads the full thread activity only under **Retry and resume** or when `check-result` rejects the result.",
     ):
         assert sentence in build, f"Plan and build must say: {sentence}"
     assert build.count("thread activity") == 1, "Plan and build names the thread-activity read only in its read-once rule"
