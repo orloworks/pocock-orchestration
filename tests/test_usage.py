@@ -96,6 +96,48 @@ def test_each_id_resolves_to_the_worker_that_returns_it(
     assert tuple(got[key] for key in keys) == counters
 
 
+def test_unforked_child_that_returns_the_id_under_a_candidate_parent():
+    # its brief names no ID; only its parent's first turn does, and only
+    # session_meta.parent_thread_id links the two
+    checked = run("asg-pilot-child")
+    assert checked.returncode == 0, checked.stderr
+    got = json.loads(checked.stdout)
+    assert got["session_file"].endswith("-fixture-child.jsonl")
+    assert (got["uncached_input"], got["output"]) == (150, 15)
+    assert sorted(Path(path).name for path in got["candidates"]) == [
+        "rollout-2026-12-05T12-00-00-fixture-build.jsonl",
+        "rollout-2026-12-05T12-06-00-fixture-child.jsonl",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("lead", "message"),
+    [
+        (True, "1 session starts with that ID and none returns"),
+        (False, "no session starts with that assignment ID"),
+    ],
+)
+def test_child_whose_parent_is_no_candidate_is_named_not_picked(tmp_path, lead, message):
+    # it returns an ID nobody briefed it with; the lead names the ID, its parent does not
+    checked = run("asg-orphan", **({} if lead else {"claude": tmp_path}))
+    assert_error(checked, message)
+    assert "a native child returns it, its parent is no candidate:" in checked.stderr
+    assert checked.stderr.count("-fixture-orphan.jsonl") == 1
+
+
+def test_a_session_that_starts_after_the_match_ends_is_no_candidate():
+    # the lead started before the worker and stays; a measurement that reads the
+    # logs one second after the worker's last record does not
+    checked = run("asg-bounded")
+    assert checked.returncode == 0, checked.stderr
+    got = json.loads(checked.stdout)
+    assert got["session_file"].endswith("-fixture-bounded.jsonl")
+    assert sorted(Path(path).name for path in got["candidates"]) == [
+        "66666666-6666-4666-8666-666666666666.jsonl",
+        "rollout-2026-12-06T09-00-00-fixture-bounded.jsonl",
+    ]
+
+
 CLAUDE_SESSION = (
     FIXTURES / "claude/-fixture-project/11111111-1111-4111-8111-111111111111.jsonl"
 )

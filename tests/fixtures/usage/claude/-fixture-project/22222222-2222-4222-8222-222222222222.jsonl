@@ -1,4 +1,4 @@
-{"type":"user","message":{"role":"user","content":"SENTINEL-PROMPT Lead: run asg-claude-1, asg-claude-tdd, asg-codex-1, asg-codex-2, asg-pilot-build, asg-pilot-tdd, asg-quoted and asg-never-returned."}}
+{"type":"user","message":{"role":"user","content":"SENTINEL-PROMPT Lead: run asg-claude-1, asg-claude-tdd, asg-codex-1, asg-codex-2, asg-pilot-build, asg-pilot-tdd, asg-quoted, asg-never-returned and asg-orphan."}}
 {"type":"assistant","message":{"id":"msg_lead_1","role":"assistant","model":"claude-fixture-model","content":[{"type":"text","text":"SENTINEL-REPLY"},{"type":"tool_use","id":"toolu_lead","name":"Write","input":{"content":"{\"assignment_id\": \"asg-never-returned\"}"}}],"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":0,"output_tokens":20}}}
 {"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_lead","content":"SENTINEL-TOOL {\"assignment_id\": \"asg-never-returned\"}"}]}}
 {"type":"user","message":{"role":"user","content":[{"type":"text","text":"Dispatch asg-lead-mention. {\"assignment_id\": \"asg-never-returned\"}"}]}}
