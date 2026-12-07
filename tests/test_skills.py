@@ -3797,3 +3797,46 @@ def test_roles_builder_reproduces_the_expected_red_before_editing():
     tdd = roles.split("**TDD worker**")[1].split("\n\n")[0]
     assert "records the test and its expected failure" in tdd
     assert "reproduces that failure in the shared checkout before editing production code" in tdd
+
+
+# t3-environments 06: a route can name a T3 environment and project.
+def t3_paragraph(token: str) -> str:
+    return next(p for p in T3_GUIDE.read_text().split("\n\n") if token in p)
+
+
+def test_roles_resolution_layers_an_optional_environment_and_project() -> None:
+    resolution = roles_text().split("**Resolution.**")[1].split("\n\n")[0]
+    assert "environment and project" in resolution, "Resolution must name the optional T3 environment and project"
+    assert "optional" in resolution and "same layers" in resolution, "they resolve through the same layers"
+    assert "without them" in resolution, "a route without them must dispatch as before"
+
+
+def test_t3_validates_the_selected_environment_and_passes_target_ids_to_delegate_task() -> None:
+    para = t3_paragraph("target.environmentId")
+    for token in ("target.environmentId", "target.projectId", "delegate_task", "orchestrator_capabilities", "selected environment"):
+        assert token in para, f"T3.md's environment paragraph must name {token}"
+
+
+def test_t3_reports_environment_project_and_provider_at_routes_show_and_dispatch() -> None:
+    intro = t3_paragraph("Report the effective role")
+    assert "environment, project" in intro and "provider" in intro, "dispatch must report the effective environment, project and provider"
+    editor = t3_paragraph("With `routes` or `routes show`")
+    assert "environment and project" in editor, "routes show must display the environment and project"
+
+
+def test_t3_tdd_worker_in_another_environment_or_project_is_unavailable() -> None:
+    tdd = t3_paragraph("Dispatch the TDD worker")
+    assert "environment or project" in tdd and "differs from the builder's" in tdd, "a TDD route in another environment or project must be named"
+    assert "unavailable for the assignment" in tdd, "and it is unavailable for that assignment"
+
+
+def test_t3_writer_route_off_the_mac_keeps_the_run_attended_next_to_the_guard_check() -> None:
+    guard = t3_paragraph("run-guard.sh status")
+    for token in ("builder, TDD worker, fixer, merger", "effective environment is not this Mac", "attended", "stage 3"):
+        assert token in guard, f"the run-guard paragraph must say '{token}'"
+
+
+def test_t3_capability_discovery_and_matching_are_per_selected_environment() -> None:
+    text = T3.read_text()
+    assert "once per dispatching thread and selected environment" in text
+    assert "against the selected environment's capability result" in text
