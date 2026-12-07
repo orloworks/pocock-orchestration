@@ -3693,7 +3693,7 @@ OWNERS_THREAD = [
     "After **Start** it schedules a check on the run thread every 20 minutes, because T3's thread wait returns at once while delegates are pending.",
     "A relaunch deletes any earlier schedule for the same run id before it schedules a new one.",
     "Each check reports the turn tally and each ticket's state in a line or two, and relays any owner answer to the run thread.",
-    "When the run stops, it checks the run's claims against evidence (merged PRs, the guard reading `run: none`, the base's full-suite line), reports the status table and the closing list with a recommended answer per decision, and deletes the schedule.",
+    "When the run stops, it checks the run's claims against evidence (merged PRs, the guard reading `run: none` in the lead's environment, the base's full-suite line), reports the status table and the closing list with a recommended answer per decision, and deletes the schedule.",
     "It never dispatches into a live run and never works one of its units; other work the owner sends it meanwhile is fine.",
     "It keeps a clean context: attended planning runs in its own planning session (under T3 the owner's thread launches it and gives the owner its link; in Claude Code the owner opens a new session), building goes to a run or to `implement-spec`, and a result handed back to it or to a run's lead is its status line, evidence lines and links, with the detail left in the delegate's thread and the tracker.",
     "In Claude Code without T3 the session that types the `/goal` line is both.",
@@ -3907,7 +3907,7 @@ def test_t3_tdd_worker_in_another_environment_or_project_is_unavailable() -> Non
 
 def test_t3_writer_route_off_the_mac_keeps_the_run_attended_next_to_the_guard_check() -> None:
     guard = t3_paragraph("run-guard.sh status")
-    for token in ("builder, TDD worker, fixer, merger", "effective environment differs from the lead's", "attended", "guard proof"):
+    for token in ("builder, TDD worker, fixer, merger", "effective environment is not the owner's Mac", "attended", "guard proof"):
         assert token in guard, f"the run-guard paragraph must say '{token}'"
 
 
@@ -4080,7 +4080,7 @@ def test_roles_has_a_run_lead_row_that_starts_the_run_where_launch_runs() -> Non
 def test_launch_t3_start_starts_the_run_thread_in_the_run_leads_environment() -> None:
     start = _flat(section("launch").split("   - **T3.**", 1)[1].split("5. **Owner's thread.**", 1)[0])
     said = ("When the run lead's route names another environment, verify the repo's project in that environment, "
-            "run the resume search there, and call `t3_thread_launch` with that environment and project.")
+            "run the resume search there as well as here, and call `t3_thread_launch` with that environment and project.")
     assert said in start, f"launch's Start T3 adapter must say: {said}"
 
 
@@ -4103,10 +4103,21 @@ def test_t3_role_with_no_environment_runs_where_the_lead_runs_and_remote_means_d
 
 def test_t3_guard_proof_runs_before_the_first_writer_off_the_mac_and_keeps_the_run_attended_until_it_passes() -> None:
     para = _flat(t3_paragraph("run-guard.sh status"))
-    for token in ("Before the lead's first writer dispatch to an environment other than the owner's Mac", "block check",
-                  "force push to a remote path that doesn't exist is blocked", "Until it passes, the run stays attended",
-                  "A pass is stage 3's proof for that environment"):
+    for token in ("whose effective environment is not the owner's Mac until the guard proof passes there",
+                  "with the run's guard on in the lead's environment",
+                  "a fresh delegate of each harness the writer routes select tries a force push to a remote path that doesn't exist",
+                  "only the guard's own block message, not just a nonzero exit, is a pass",
+                  "a pass proves the guard for that environment and harness",
+                  "setup's Codex block check in the writer's environment"):
         assert token in para, f"T3.md's guard proof must say '{token}'"
+    assert "stage 3's proof" not in para and para.count("owner's Mac") == 1, "the attended rule and the guard proof are one sentence"
+
+
+def test_t3_remote_lead_keeps_writers_on_its_own_environment_or_none() -> None:
+    para = _flat(t3_paragraph("run-guard.sh status"))
+    said = ("When the run lead is remote, a writer route names the lead's environment or none: a writer routed to any other environment, "
+            "the Mac included, keeps the run attended, because the run's guard marker is not there.")
+    assert said in para, f"T3.md must say: {said}"
 
 
 def test_t3_ci_gate_falls_back_to_the_leads_environment() -> None:
@@ -4121,3 +4132,48 @@ def test_launch_stop_turns_the_guard_off_in_the_leads_environment() -> None:
 def test_owners_thread_reads_the_run_thread_by_its_environment() -> None:
     said = "When the run lead runs in another environment, the owner's thread reads and messages the run thread with that environment's ID."
     assert said in _flat(_owners_thread_step()), f"launch's Owner's thread must say: {said}"
+
+
+# t3-environments 21 review: the marker is per clone, every run-thread call names its environment, the lead knows its own.
+def _remote_lead_bullet() -> str:
+    preflight = section("launch").split("2. **Brief.**")[0]
+    return _flat(next(b for b in preflight.split("\n   - ") if b.startswith("When the run lead's route names")))
+
+
+def test_remote_lead_preflight_reads_the_marker_and_runs_the_baseline_there() -> None:
+    bullet = _remote_lead_bullet()
+    for token in ("the baseline `bin/acceptance` run", "an active run is a miss unless it is this run's resume", "the guard marker is per clone"):
+        assert token in bullet, f"the remote-lead Preflight bullet must say '{token}'"
+    assert "(with a remote run lead, in the lead's environment through the delegate below)" in _flat(section("launch")), \
+        "Preflight's baseline acceptance run moves to the lead's environment"
+
+
+def test_remote_lead_needs_a_github_tracker() -> None:
+    said = "A remote run lead needs a GitHub tracker: with a local tracker, launch keeps the lead where launch runs and says so."
+    assert said in _remote_lead_bullet(), f"Preflight must say: {said}"
+
+
+def test_brief_reuses_the_run_id_wherever_its_marker_is_and_carries_the_leads_environment_and_routes() -> None:
+    brief = _flat(step_text(section("launch"), "Brief"))
+    assert "reuse the active run's id on resume, wherever its marker is" in brief
+    assert ("with a remote run lead it also carries the lead's environment id and the full routes table launch confirmed, "
+            "which the lead uses instead of its own machine's routes file") in brief
+
+
+def test_start_searches_both_environments_and_every_run_thread_call_names_its_environment() -> None:
+    start = _flat(section("launch").split("   - **T3.**", 1)[1].split("5. **Owner's thread.**", 1)[0])
+    assert "run the resume search there as well as here" in start
+    said = ("Every T3 call on a run thread passes that thread's environment ID: the launch, the read-back, the `/goal` send, "
+            "the failure-path settle, stopping an old lead and the stop command's `t3_thread_interrupt`.")
+    assert said in start, f"launch's Start T3 adapter must say: {said}"
+
+
+def test_first_turn_treats_a_route_naming_the_leads_own_environment_as_local() -> None:
+    first = _flat(run_section().split("**First turn.**", 1)[1].split("**Each turn:**", 1)[0])
+    assert ("Load the run's approved route overrides from its parent comment (with a remote lead, its routes table and environment ID), "
+            "treating a route that names its own environment as naming none,") in first
+
+
+def test_resolution_says_a_remote_lead_uses_its_run_notes_routes_table() -> None:
+    resolution = roles_text().split("**Resolution.**")[1].split("\n\n")[0]
+    assert "A remote run lead uses the routes table in its run notes in place of its own machine's file." in resolution
