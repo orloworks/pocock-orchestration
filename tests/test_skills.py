@@ -4115,9 +4115,18 @@ def test_t3_guard_proof_runs_before_the_first_writer_off_the_mac_and_keeps_the_r
 
 def test_t3_remote_lead_keeps_writers_on_its_own_environment_or_none() -> None:
     para = _flat(t3_paragraph("run-guard.sh status"))
-    said = ("When the run lead is remote, a writer route names the lead's environment or none: a writer routed to any other environment, "
-            "the Mac included, keeps the run attended, because the run's guard marker is not there.")
+    said = ("A writer route names the lead's environment or none: a writer routed to any other environment, "
+            "the Mac included when the lead is remote, keeps the run attended, because the run's guard marker is not there.")
     assert said in para, f"T3.md must say: {said}"
+
+
+def test_start_a_resume_that_moves_the_lead_turns_the_old_marker_off_first() -> None:
+    assert ("when the resume moves the lead to another environment, first run `run-guard.sh off <run id>` where the old marker is "
+            "(through a small delegate there when it isn't this thread's), since the marker belongs to one clone.") in SKILL.read_text()
+
+
+def test_remote_lead_baseline_fetches_the_base_there_first() -> None:
+    assert "in the lead's environment through the delegate below, after it fetches the base there)" in SKILL.read_text()
 
 
 def test_t3_ci_gate_falls_back_to_the_leads_environment() -> None:
@@ -4144,7 +4153,7 @@ def test_remote_lead_preflight_reads_the_marker_and_runs_the_baseline_there() ->
     bullet = _remote_lead_bullet()
     for token in ("the baseline `bin/acceptance` run", "an active run is a miss unless it is this run's resume", "the guard marker is per clone"):
         assert token in bullet, f"the remote-lead Preflight bullet must say '{token}'"
-    assert "(with a remote run lead, in the lead's environment through the delegate below)" in _flat(section("launch")), \
+    assert "(with a remote run lead, in the lead's environment through the delegate below, after it fetches the base there)" in _flat(section("launch")), \
         "Preflight's baseline acceptance run moves to the lead's environment"
 
 
