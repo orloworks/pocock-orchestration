@@ -1,6 +1,6 @@
 # 01: The orchestrator stays on this machine; delegates run on other machines through T3
 
-Status: ready-for-human
+Status: folded into spec.md
 Category: enhancement
 Blocked by: None
 Source: owner request, 2026-12-03 (after confirming that autopilot never uses T3 environments).
@@ -63,3 +63,5 @@ The spike:
 4. Record what T3 does when no `environmentId` is given.
 
 The spike's results go below.
+
+- 2026-12-05, planner slicing `spec.md`: folded into `spec.md`. The spike's results are in the spec's Further Notes. Questions 2 to 7 are answered by its decisions (base and candidate transfer, the guard before unattended writers, declared skill dependencies, per-environment capabilities, acceptance stays with the lead, recovery and cleanup); stage 3 carries remote cleanup. The spec drops T3 load balancing and the per-machine concurrency cap (Out of Scope: "Automatic load balancing, per-machine capacity scheduling"). Placement is explicit per route. Tickets 02 to 08 build stages 1 and 2.

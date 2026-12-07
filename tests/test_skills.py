@@ -3751,3 +3751,49 @@ def test_harden_rows_name_the_decision_review() -> None:
     assert "for repeat mistakes, then the decision review. Needs pstack." in README.read_text()
     assert "lint rules or tests, then the decision review. Needs pstack." in (ROOT / "docs" / "reference.md").read_text()
     assert "reflect → correct → decision review" in (ROOT / "docs" / "how-it-works.md").read_text()
+
+
+def test_t3_dispatch_uses_a_portable_assignment_brief():
+    dispatch = T3_GUIDE.read_text().split("## Route editor")[0]
+    for field in ("format version", "stable request ID", "base revision", "allowed edits",
+                  "checks", "evidence", "missing dependencies", "scratch files", "**Attempts**"):
+        assert field in dispatch
+
+
+def test_t3_checks_each_delegate_result_before_advancing():
+    build = T3_GUIDE.read_text().split("## Plan and build\n")[1].split("## Retry and resume")[0]
+    assert "bin/check-result" in build
+    assert "each delegate result" in build
+    assert "leave the transition pending" in build
+    assert "one fenced JSON block" in T3_GUIDE.read_text()
+    assert "preserve the reviewer status line verbatim" in build
+
+
+def test_t3_uncertain_dispatch_checkpoint_blocks_replacement():
+    retry = T3_GUIDE.read_text().split("## Retry and resume\n")[1].split("## Unattended run")[0]
+    assert "effective target" in retry and "clientRequestId" in retry
+    assert "dispatching thread ID" in retry and "t3_thread_read" in retry
+    assert "existing result" in retry and "check-result" in retry
+    assert "hold retries and availability fallback" in retry
+    assert "park" in retry
+
+
+def test_roles_hold_attempts_while_a_writer_is_unconfirmed():
+    roles = SKILL.read_text().split("## Roles\n")[1]
+    attempts = roles.split("**Attempts.**")[1].split("\n\n")[0]
+    record = roles.split("**Record.**")[1].split("\n\n")[0]
+    assert "effective target" in record
+    assert "Hold retries and availability fallback" in attempts
+
+
+def test_t3_tdd_route_requires_shared_checkout():
+    t3 = T3_GUIDE.read_text()
+    assert "cannot share the builder's checkout" in t3
+    assert "unavailable for the assignment" in t3
+
+
+def test_roles_builder_reproduces_the_expected_red_before_editing():
+    roles = SKILL.read_text().split("## Roles\n")[1]
+    tdd = roles.split("**TDD worker**")[1].split("\n\n")[0]
+    assert "records the test and its expected failure" in tdd
+    assert "reproduces that failure in the shared checkout before editing production code" in tdd

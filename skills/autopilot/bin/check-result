@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Validate one T3 delegate result against the lead's assignment record."""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+VERSION = 1
+STATUSES = ("completed", "blocked", "failed")
+SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def strings(value):
+    return isinstance(value, list) and all(text(item) for item in value)
+
+
+def revision(value):
+    return isinstance(value, str) and SHA.fullmatch(value) is not None
+
+
+def unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        require(key not in fields, "duplicate field in JSON")
+        fields[key] = value
+    return fields
+
+
+def parse(source, label):
+    try:
+        data = json.loads(source, object_pairs_hook=unique_fields)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"invalid {label} JSON at line {error.lineno}") from error
+    require(isinstance(data, dict), f"{label} must be an object")
+    version = data.get("version")
+    require(type(version) is int and version == VERSION, f"unsupported {label} version")
+    return data
+
+
+def assignment(path):
+    try:
+        record = parse(Path(path).read_text(encoding="utf-8"), "assignment")
+    except (OSError, UnicodeError) as error:
+        raise ValueError("cannot read assignment record") from error
+    require(text(record.get("assignment_id")), "missing assignment ID in record")
+    require(revision(record.get("revision")), "invalid assignment revision")
+    role = record.get("role")
+    require(text(role), "missing assignment role")
+    if role == "reviewer":
+        require(revision(record.get("base")), "invalid review base in assignment")
+    if role == "builder":
+        require(
+            type(record.get("tdd_required")) is bool,
+            "missing assignment tdd_required flag",
+        )
+    return record
+
+
+def review_status(header, record):
+    prefix = f"Review of {record['revision']} against {record['base']}: "
+    verdict = header.removeprefix(prefix)
+    if header.startswith(prefix):
+        if verdict in ("CLEAN", "FINDINGS"):
+            return verdict
+        if re.fullmatch(r"NOT ASSESSED \(\s*\S.*\)", verdict):
+            return "NOT ASSESSED"
+    raise ValueError(
+        "missing or invalid review status line for the recorded head and base"
+    )
+
+
+def build_evidence(record, evidence):
+    require(revision(evidence.get("candidate")), "missing or invalid candidate SHA")
+    checks = evidence.get("checks")
+    require(strings(checks) and checks, "missing or invalid candidate checks")
+    if record["role"] == "builder" and record["tdd_required"]:
+        failures = evidence.get("reproduced_failures")
+        require(
+            strings(failures) and failures,
+            "missing or invalid reproduced failure evidence",
+        )
+
+
+def completed_evidence(record, evidence, verdict):
+    role = record["role"]
+    if role in ("builder", "fixer"):
+        build_evidence(record, evidence)
+    elif role == "tdd-worker":
+        require(text(evidence.get("test")), "missing TDD test")
+        require(text(evidence.get("expected_failure")), "missing TDD expected failure")
+    elif role == "reviewer":
+        findings = evidence.get("findings")
+        require(
+            verdict != "NOT ASSESSED", "an unassessed review must be blocked or failed"
+        )
+        require(
+            strings(findings) and bool(findings) == (verdict == "FINDINGS"),
+            "review findings do not match the review verdict",
+        )
+    elif role == "arbiter":
+        require(text(evidence.get("ruling")), "missing arbiter ruling")
+        require(text(evidence.get("check")), "missing arbiter check evidence")
+    else:
+        require(text(evidence.get("summary")), "missing result evidence summary")
+
+
+def check(record, source):
+    verdict = None
+    if record["role"] == "reviewer":
+        header, _, source = source.partition("\n")
+        verdict = review_status(header.rstrip("\r"), record)
+    result = parse(source, "result")
+    require(
+        result.get("assignment_id") == record["assignment_id"], "wrong assignment ID"
+    )
+    require(result.get("revision") == record["revision"], "wrong result revision")
+    status = result.get("status")
+    require(status in STATUSES, "invalid execution status")
+    evidence = result.get("evidence")
+    require(isinstance(evidence, dict), "result evidence must be an object")
+    if status == "completed":
+        completed_evidence(record, evidence, verdict)
+    else:
+        require(
+            text(result.get("reason")), "missing reason for blocked or failed result"
+        )
+        require(
+            verdict in (None, "NOT ASSESSED"),
+            "blocked or failed review must be NOT ASSESSED",
+        )
+    return status
+
+
+def main():
+    try:
+        require(len(sys.argv) == 2, "usage: check-result ASSIGNMENT.json < RESULT")
+        record = assignment(sys.argv[1])
+        status = check(record, sys.stdin.read())
+    except (ValueError, OSError, RecursionError) as error:
+        print("check-result:", " ".join(str(error).splitlines()), file=sys.stderr)
+        return 2
+    print(f"check-result: accepted {status}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
