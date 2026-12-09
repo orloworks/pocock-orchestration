@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Read a repository decision for a named subject and freshly fetched product head."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+TRACKING = "refs/remotes/origin/"
+AUTHORITY = "autopilot-decisions"
+
+
+def git(*args):
+    proc = subprocess.run(
+        ["git", *args], capture_output=True, text=True,
+        env={**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"},
+    )
+    if proc.returncode:
+        raise ValueError(proc.stderr.strip() or f"git {args[0]} failed")
+    return proc.stdout.rstrip("\n")
+
+
+def fields(pairs):
+    record = {}
+    for name, value in pairs:
+        if name in record:
+            raise ValueError(f"duplicate decision field {name}")
+        record[name] = value
+    return record
+
+
+def current_tips(head_ref):
+    if not head_ref.startswith(TRACKING) or head_ref == TRACKING + AUTHORITY:
+        raise ValueError("expected a product branch tracked from origin")
+    git("check-ref-format", head_ref)
+    branches = (head_ref[len(TRACKING):], AUTHORITY)
+    refs = ["refs/heads/" + branch for branch in branches]
+    rows = git("ls-remote", "--refs", "origin", *refs).splitlines()
+    published = dict(row.split("\t", 1)[::-1] for row in rows)
+    tips = []
+    for branch, ref in zip(branches, refs):
+        local = git("rev-parse", "--verify", TRACKING + branch + "^{commit}")
+        if published.get(ref) != local:
+            raise ValueError(f"{ref} absent on origin or differs from fetched tip")
+        tips.append(local)
+    if tips[0] == tips[1]:
+        raise ValueError("product and decision tips must be separate commits")
+    return tips
+
+
+def disposition(subject, head_ref):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", subject):
+        raise ValueError("expected a subject slug")
+    head, decision_revision = current_tips(head_ref)
+    blob = git("cat-file", "blob", f"{decision_revision}:decisions/{subject}.json")
+    decision = json.loads(blob, object_pairs_hook=fields)
+    if not isinstance(decision, dict) or decision.get("subject") != subject:
+        raise ValueError("decision does not match the requested subject")
+    if decision.get("head_ref") != head_ref:
+        raise ValueError("decision names a different product branch")
+    reviewed = decision.get("head")
+    if not isinstance(reviewed, str) or not re.fullmatch("[0-9a-f]{%d}" % len(head), reviewed):
+        raise ValueError("decision needs a full product commit ID")
+    source = decision.get("source")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("decision needs its repository record source")
+    state = decision.get("decision")
+    if state not in ("clear", "hold", "owner-required"):
+        raise ValueError("unknown repository decision")
+    verdict = {"clear": "eligible", "hold": "hold", "owner-required": "owner-required"}[state]
+    if reviewed != head:
+        verdict = "stale"
+    return {
+        "subject": subject, "head_ref": head_ref, "head": head,
+        "decision_revision": decision_revision, "reviewed": reviewed,
+        "source": source, "disposition": verdict,
+    }
+
+
+def main():
+    try:
+        if len(sys.argv) != 3:
+            raise ValueError("usage: disposition <subject> refs/remotes/origin/<product-branch>")
+        result = disposition(*sys.argv[1:])
+    except (OSError, ValueError) as exc:
+        print("disposition: " + " ".join(str(exc).splitlines()), file=sys.stderr)
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result["disposition"] == "eligible" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
