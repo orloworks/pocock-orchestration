@@ -17,6 +17,8 @@ The charter walkthrough starts with a brief, follows an independently checked de
 
 ## Decisions so far
 
+[Candidate routing](issues/02-candidate-route.md) adds an isolated skill with explicit charter, run and resume commands. The installed workflow remains the control.
+
 ## Not yet specified
 
 Which orchestration steps earn their cost may differ across task classes. Use the trial and retrospective evidence before proposing where to simplify further.
