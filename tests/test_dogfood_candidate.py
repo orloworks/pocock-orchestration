@@ -144,3 +144,12 @@ def test_ref_selection_excludes_writer_local_ref_and_authority(repos):
     publish(repos, json.dumps(decision(head)))
     for invalid in ["HEAD", "refs/heads/work", "refs/remotes/origin/autopilot-decisions"]:
         assert check(reader, invalid).returncode == 2
+
+
+def test_resumed_lead_rechecks_its_own_guard_before_dispatch():
+    skill = (TOOL.parents[1] / "SKILL.md").read_text()
+    resume = skill.split("## resume <run-id>")[1]
+    preflight = resume.index("repeat **Guard preflight**")
+    assert preflight < resume.index("Continue **Route ready work**")
+    assert "resumed clone and profile" in resume[:preflight]
+    assert "fresh writer-harness block" in resume[preflight:]
