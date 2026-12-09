@@ -20,6 +20,8 @@ Every step calls a skill from one of those packs. The [autopilot skill](skills/a
 /autopilot help      # which command or skill fits your situation
 ```
 
+The dogfood pilot has a separate opt-in skill. Start with its charter command in an isolated trial profile. [Candidate entry points](skills/autopilot-candidate/SKILL.md) · [Trial setup](skills/autopilot-candidate/RECORDS.md#isolated-entry-points)
+
 Not sure where to start? `/autopilot help "<what you're trying to do>"`.
 
 ## How it works
