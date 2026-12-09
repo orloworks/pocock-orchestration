@@ -1,0 +1,32 @@
+[
+  {
+    "exit": 0,
+    "decision_revision": "e8570368779517e5a496f8126ae17050b6a90bd6",
+    "disposition": "eligible",
+    "head": "9876badc575fa598f5a2bfd247429c9dc13e965d",
+    "head_ref": "refs/remotes/origin/work",
+    "reviewed": "9876badc575fa598f5a2bfd247429c9dc13e965d",
+    "source": "simulated repository publisher for a disposable control",
+    "subject": "prep-work"
+  },
+  {
+    "exit": 1,
+    "decision_revision": "e8570368779517e5a496f8126ae17050b6a90bd6",
+    "disposition": "stale",
+    "head": "46b3c2099733bcd1de75c710a985fc268874edb8",
+    "head_ref": "refs/remotes/origin/work",
+    "reviewed": "9876badc575fa598f5a2bfd247429c9dc13e965d",
+    "source": "simulated repository publisher for a disposable control",
+    "subject": "prep-work"
+  },
+  {
+    "exit": 1,
+    "decision_revision": "57b94addbd9f4f5daeec2b906b9d3f458aa39db3",
+    "disposition": "owner-required",
+    "head": "46b3c2099733bcd1de75c710a985fc268874edb8",
+    "head_ref": "refs/remotes/origin/work",
+    "reviewed": "46b3c2099733bcd1de75c710a985fc268874edb8",
+    "source": "simulated repository publisher for a disposable control",
+    "subject": "prep-work"
+  }
+]
