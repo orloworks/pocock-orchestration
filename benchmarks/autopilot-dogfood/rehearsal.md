@@ -37,6 +37,10 @@ The `source` on each `charter`, `run`, and recovery `reconcile` event is an inde
 
 The run invocation also captures supervision `mode` (`attended` or `unattended`) and a `guard` receipt digest. Capture the guard's `run`, `profile`, absolute `resolved_guard`, `checked_harnesses` and `status_output` digest. For unattended runs retain the status output after activation and `writer_proofs` with the actual `harness`, `environment`, hook `exit`, and digest of the live writer-harness block `output` for every writer route. The operator verifies the isolation and hook target at capture time.
 
+The replacement lead records the selected `installation` digest on `reconcile` and its resolved `lead_checkout` in the resume invocation. A replacement profile has its own installation receipt, checked against the same candidate. Before writer activation the replacement records another guard observation in the resumed clone and profile. Bind it to the replacement `session`, `lead_checkout`, the `assignment` object containing `writer`, `task`, writer `checkout`, `pr` and `head`, and `registered_targets` mapping each selected harness to its resolved hook target. The replacement lead generates a fresh random 32-hex-digit `guard_challenge` after reconciliation. Include it as `challenge` in the guard observation and as an inert argument to each real writer-harness guard probe so the captured block contains the value. Keep the marker status, hook registration and writer proof with the resumed assignment.
+
+For an immediately resumed writer, capture `mode`, `guard`, and `guard_challenge` in the resume invocation. For an attended park, the resume invocation can omit proof while the writer stays inactive. Before the first subsequent dispatch, record `writer-resumed` with the new guard proof, mode, challenge, and the invocation’s `run`, `session`, `lead_checkout`, `profile` and `installation` in its source. Intervening read-only events must carry `activity` of `observation`. A park with no later observed writer release remains partial rehearsal evidence.
+
 ## Common events
 
 | Event | Actor and required evidence |

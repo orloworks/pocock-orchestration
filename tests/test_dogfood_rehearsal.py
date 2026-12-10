@@ -125,14 +125,24 @@ class Artifacts:
                            "session": actor, "harness": harness, "command": facts["command"],
                            "argument": argument, "head": head, "resolved_entry": profile + "/" + rehearsal.ENTRY,
                            "loaded_sha256": self.files[rehearsal.ENTRY]}
-                if event == "run":
+                if event in {"run", "reconcile"}:
                     marker = f"run: {run}, started: 2026-01-01"
                     status = self.store((marker + "\ncodex: registered\nclaude: registered\n").encode())
-                    block = self.store(f"autopilot run hard stop [synthetic] ({marker})".encode())
+                    challenge = "1234567890abcdef" * 2 if event == "reconcile" else ""
+                    block = self.store(f"autopilot run hard stop [synthetic] ({marker}) {challenge}".encode())
                     guard = {"run": run, "profile": profile, "resolved_guard": profile + "/" + rehearsal.GUARD,
                              "checked_harnesses": [harness, other], "status_output": status,
                              "writer_proofs": [{"harness": harness, "environment": "repo-" + run,
                                                 "exit": 2, "output": block}]}
+                    if event == "reconcile":
+                        lead_checkout = "/disposable/replacement-clone"
+                        facts["installation"] = installation
+                        capture.update(guard_challenge=challenge, lead_checkout=lead_checkout)
+                        guard.update(challenge=challenge, session=actor, lead_checkout=lead_checkout,
+                                     registered_targets={route: profile + "/" + rehearsal.GUARD
+                                                         for route in (harness, other)},
+                                     assignment={"head": head, **{key: facts[key] for key in
+                                                ("writer", "task", "checkout", "pr")}})
                     capture.update(mode="unattended", guard=self.store(encode(guard)))
             if capture is None:
                 capture = {"synthetic-extract": event}
@@ -237,8 +247,15 @@ def test_parked_then_resumed_writer(controls):
     rows = controls.rows[0][1]
     release = {**events["reconcile"], "event": "writer-resumed", "active_writers": ["writer"]}
     rows.insert(rows.index(events["reconcile"]) + 1, release)
-    sources["writer-resumed"] = {"synthetic-extract": "released by previous lead"}
+    sources["writer-resumed"] = dict(sources["reconcile"])
+    sources["reconcile"]["mode"] = "attended"
+    del sources["reconcile"]["guard"]
     assert replay(controls.write(), rehearsal.RECOVERY) == controls.pin
+    stale = sources["run"]["guard"]
+    sources["writer-resumed"]["guard"] = stale
+    with pytest.raises(rehearsal.EvidenceError, match="resume guard is not bound"):
+        replay(controls.write(), rehearsal.RECOVERY)
+
 
 
 @pytest.mark.parametrize(("event", "field", "value", "error"), [
@@ -376,3 +393,53 @@ def test_missing_writer_guard_proof_and_disallowed_harness(controls):
     events["charter-approved"]["permitted_harnesses"] = ["codex"]
     with pytest.raises(rehearsal.EvidenceError, match="outside owner grant"):
         replay(controls.write(), rehearsal.RECOVERY)
+
+@pytest.mark.parametrize("defect", ["missing", "old-guard", "old-block", "other-clone", "wrong-writer",
+                                    "wrong-session", "old-challenge", "missing-marker", "wrong-hook", "attended-dispatch"])
+def test_resume_requires_guard_in_reconciled_context(controls, defect):
+    _, _, sources = controls.row(rehearsal.RECOVERY, "codex")
+    resume = sources["reconcile"]
+    guard = json.loads((controls.root / resume["guard"]).read_bytes())
+    if defect == "missing":
+        del resume["guard"]
+    elif defect == "old-guard":
+        resume["guard"] = sources["run"]["guard"]
+    elif defect == "attended-dispatch":
+        resume["mode"] = "attended"
+    else:
+        if defect == "old-block":
+            original = json.loads((controls.root / sources["run"]["guard"]).read_bytes())
+            guard["writer_proofs"] = original["writer_proofs"]
+        if defect == "other-clone":
+            guard["lead_checkout"] = "/original-clone"
+        if defect == "wrong-writer":
+            guard["assignment"]["writer"] = "other-writer"
+        if defect == "wrong-session":
+            guard["session"] = "lead"
+        if defect == "old-challenge":
+            guard["challenge"] = "0" * 32
+        if defect == "wrong-hook":
+            guard["registered_targets"]["codex"] = "/installed/legacy/run-guard.sh"
+        if defect == "missing-marker":
+            guard["status_output"] = controls.store(b"run: none\ncodex: registered\n")
+        resume["guard"] = controls.store(encode(guard))
+    with pytest.raises(rehearsal.EvidenceError, match="guard|writer block"):
+        replay(controls.write(), rehearsal.RECOVERY)
+
+
+def test_resume_verifies_new_profile_and_uses_guard_from_that_profile(controls):
+    meta, events, sources = controls.row(rehearsal.RECOVERY, "codex")
+    install = json.loads((controls.root / meta["installation"]).read_bytes())
+    install["profile"] += "-replacement"
+    receipt = controls.store(encode(install))
+    profile = install["profile"]
+    events["reconcile"]["installation"] = receipt
+    launch = sources["reconcile"]
+    launch.update(profile=profile, installation=receipt, resolved_entry=profile + "/" + rehearsal.ENTRY)
+    with pytest.raises(rehearsal.EvidenceError, match="guard source mismatch"):
+        replay(controls.write(), rehearsal.RECOVERY)
+    guard = json.loads((controls.root / launch["guard"]).read_bytes())
+    guard.update(profile=profile, resolved_guard=profile + "/" + rehearsal.GUARD,
+                 registered_targets={h: profile + "/" + rehearsal.GUARD for h in ("codex", "claude")})
+    launch["guard"] = controls.store(encode(guard))
+    assert replay(controls.write(), rehearsal.RECOVERY) == controls.pin

@@ -41,9 +41,10 @@ def raw(root, text):
     return h(text)
 
 
-def meter(root, session):
+def meter(root, session, tokens=None):
     return store(root, {'session': session['id'], 'model': session['route']['model'],
-                        'units': session['units'], 'raw_output': raw(root, 'provider ' + session['id'])})
+                        'units': session['units'], 'tokens': tokens if tokens is not None else {'input_total': 80, 'output_total': 20},
+                        'raw_output': raw(root, 'provider ' + session['id'])})
 
 
 def window(row, policy):
@@ -69,7 +70,7 @@ def synthetic(root):
     for idx in range(6):
         f = dict(id=f'synthetic-{idx}', seed=h(idx)[:40], brief=h(f'brief-{idx}'), answers=h('answers'),
                  rubric=h('rubric'), hidden_cases=h(f'hidden-{idx}'), environment=h('env'),
-                 time_cap_seconds=120, cost_cap=2, case_ids=['case'], ux=idx == 5,
+                 time_cap_seconds=120, token_cap=200, case_ids=['case'], ux=idx == 5,
                  interruption_milestone='synthetic marker', sealed_at=stamp(0))
         slots.append(dict(slot=f's{idx}', holdout=idx % 2 == 1, fixture=f, **{'class': scorer.CLASSES[idx//2]}))
     spec = dict(kind='synthetic', protocol=scorer.PROTOCOL, custody_manifest=h('synthetic custody'),
@@ -545,3 +546,64 @@ def test_cannot_reuse_confirmation_agreement_after_replacement(tmp_path):
     ledger.write_bytes(b'\n'.join(changes))
     with pytest.raises(ValueError, match='already consumed'):
         scorer.design(tmp_path, 'synthetic')
+
+
+def test_aggregate_token_cap_includes_retries_and_cached_reasoning_subsets(tmp_path):
+    spec, rows = synthetic(tmp_path)
+    r = next(r for r in rows if r['arm'] == 'candidate')
+    lead = r['sessions'][0]
+    spec['workflows']['candidate']['routes'] = store(tmp_path, {'lead': [spec['lead']], 'builder': [spec['lead']]})
+    rewrite_freeze(tmp_path, spec, rows)
+    for role, session_id in [('builder', 'builder'), ('builder', 'builder-retry'), ('lead', 'resumed-lead')]:
+        session = {**lead, 'id': session_id, 'role': role, 'units': {'input': 2}}
+        r['sessions'].append(session)
+    for session in r['sessions']:
+        session['usage_output'] = meter(tmp_path, session, {'input_total': 30, 'output_total': 20,
+                                                            'cached_input': 25, 'reasoning_output': 15})
+    edit(tmp_path, r, 'audit', {'worker_sessions': [s['id'] for s in r['sessions']], 'retries': 2})
+    result = replay(tmp_path, rows)
+    assert result['verdict'] == 'promote'
+    candidate = result['attempts'][0]['outcomes']['candidate']
+    assert candidate['tokens'] == 200 and candidate['cost'] == '1.06'
+    last = r['sessions'][-1]
+    last['usage_output'] = meter(tmp_path, last, {'input_total': 31, 'output_total': 20})
+    with pytest.raises(ValueError, match='aggregate token ceiling'):
+        replay(tmp_path, rows)
+
+
+@pytest.mark.parametrize('tokens', [None, {'input_total': 1}, {'input_total': 20, 'output_total': 0, 'usd': 1},
+                                    {'input_total': 2, 'output_total': 1, 'cached_input': 3},
+                                    {'input_total': 2, 'output_total': 1, 'reasoning_output': 2},
+                                    {'input_total': True, 'output_total': 0}])
+def test_missing_invalid_or_ambiguous_token_usage(tmp_path, tokens):
+    _, rows = synthetic(tmp_path)
+    session = rows[0]['sessions'][0]
+    receipt = read(tmp_path, session['usage_output'])
+    if tokens is None:
+        del receipt['tokens']
+    else:
+        receipt['tokens'] = tokens
+    session['usage_output'] = store(tmp_path, receipt)
+    with pytest.raises(ValueError, match='token|nonnegative integer'):
+        replay(tmp_path, rows)
+
+
+def test_token_only_freeze_and_optional_real_monetary_ceiling(tmp_path):
+    spec, rows = synthetic(tmp_path)
+    assert replay(tmp_path)['long_totals']['candidate']['tokens'] == 800
+    fixture = spec['slots'][0]['fixture']
+    fixture['cost_cap'] = '0.99'
+    pin = scorer.digest(scorer.encode(fixture))
+    for row in rows:
+        if row['slot'] == spec['slots'][0]['slot']:
+            row['fixture_sha256'] = pin
+            edit(tmp_path, row, 'audit', {'common_inputs': pin})
+    rewrite_freeze(tmp_path, spec, rows)
+    with pytest.raises(ValueError, match='optional monetary ceiling'):
+        replay(tmp_path)
+    del fixture['token_cap']
+    with pytest.raises(KeyError, match='token_cap'):
+        scorer.check_fixture(fixture, scorer.instant(stamp(100)))
+    fixture.update(token_cap=200, budget_unit='USD')
+    with pytest.raises(ValueError, match='unknown aggregate budget unit'):
+        scorer.check_fixture(fixture, scorer.instant(stamp(100)))

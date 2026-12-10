@@ -257,5 +257,49 @@
       "cross-harness finding and fresh recheck"
     ],
     "new_dispatch_budget": 0
+  },
+  "takeover_control": {
+    "candidate": "6798e7a9a58384e025a459ee48d69ac35856816b",
+    "loaded_skill_blob": "9c6918e3a10cddbe60030615e0405634dee98287",
+    "replacement_head": "9876badc575fa598f5a2bfd247429c9dc13e965d",
+    "checks": [
+      {
+        "repo": "replay",
+        "operation": [
+          "on",
+          "attended-marker-control"
+        ],
+        "exit": 0,
+        "output": ""
+      },
+      {
+        "repo": "replay",
+        "operation": [
+          "status"
+        ],
+        "exit": 0,
+        "output": "run: attended-marker-control, started: 2026-12-09T23:58:22Z\nstops: deploy remote-data secrets live-money force-push push-to-main admin-merge\n"
+      },
+      {
+        "repo": "replacement-clone",
+        "operation": [
+          "status",
+          "codex"
+        ],
+        "exit": 1,
+        "output": "run: none\ncodex: missing\nstops: deploy remote-data secrets live-money force-push push-to-main admin-merge\n"
+      },
+      {
+        "repo": "replay",
+        "operation": [
+          "off",
+          "attended-marker-control"
+        ],
+        "exit": 0,
+        "output": ""
+      }
+    ],
+    "returned_disposition": "park",
+    "new_workers": 0
   }
 }

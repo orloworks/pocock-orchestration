@@ -100,6 +100,7 @@ class Run:
         self.product = product
         self.root = root
         self.failures = []
+        self.writer_outputs = set()
         self.events = {}
         self.order = {}
         self.actors = meta["actors"]
@@ -139,8 +140,8 @@ class Run:
         if not outcome:
             self.failures.append(f"{self.meta['run']}: {failure}")
 
-    def verify_installation(self):
-        install = decode(receipt(self.root, self.meta["installation"]).read_bytes())
+    def verify_installation(self, digest):
+        install = decode(receipt(self.root, digest).read_bytes())
         for field in ("run", "candidate", "environment", "provenance"):
             need(install.get(field) == self.meta[field], f"installed workflow {field} mismatch")
         profile = PurePosixPath(words(install["profile"], "resolved private profile path"))
@@ -163,6 +164,7 @@ class Run:
                 files[path.decode()] = hashlib.sha256(workflow.git("cat-file", "blob", blob)).hexdigest()
         need({ENTRY, GUARD, "skills/autopilot/SKILL.md"} <= files.keys()
              and files == install["files"], "installed snapshot differs from pinned workflow tree")
+        self.installation = digest
         self.profile = str(profile)
         self.entry_digest = files[ENTRY]
 
@@ -170,7 +172,7 @@ class Run:
         raw = decode(receipt(self.root, event["source"]).read_bytes())
         expected = {"run": self.meta["run"], "environment": self.meta["environment"],
                     "provenance": self.meta["provenance"], "candidate": self.meta["candidate"],
-                    "profile": self.profile, "installation": self.meta["installation"],
+                    "profile": self.profile, "installation": self.installation,
                     "session": event["actor"], "harness": self.actors[event["actor"]]["harness"],
                     "command": event["command"], "argument": argument, "head": event["head"],
                     "resolved_entry": self.profile + "/" + ENTRY, "loaded_sha256": self.entry_digest}
@@ -178,7 +180,8 @@ class Run:
             need(raw.get(key) == value, f"{event['event']} launch capture disagrees on {key}")
         return raw
 
-    def guard(self, launch, approved):
+    def guard(self, launch, approved, assignment=None):
+        need("guard" in launch, "missing guard capture before activating writers")
         capture = decode(receipt(self.root, launch["guard"]).read_bytes())
         allowed = approved["permitted_harnesses"]
         selected = {route["harness"] for route in self.actors.values()
@@ -188,6 +191,18 @@ class Run:
         need(capture["run"] == self.meta["run"] and capture["profile"] == self.profile
              and capture["resolved_guard"] == self.profile + "/" + GUARD
              and set(capture["checked_harnesses"]) == selected, "guard source mismatch")
+        if assignment is not None:
+            context = {key: assignment[key] for key in ("writer", "task", "checkout", "pr", "head")}
+            need(capture.get("assignment") == context and capture.get("session") == launch["session"]
+                 and capture.get("lead_checkout") == launch["lead_checkout"],
+                 "resume guard is not bound to the replacement lead, clone and assignment")
+            challenge = words(launch.get("guard_challenge"), "fresh resume guard challenge")
+            need(re.fullmatch(r"[0-9a-f]{32}", challenge) and capture.get("challenge") == challenge,
+                 "resume guard challenge mismatch")
+            need(launch["mode"] == "unattended", "writer activation requires unattended guard proof")
+            targets = {harness: self.profile + "/" + GUARD for harness in selected}
+            need(capture.get("registered_targets") == targets,
+                 "resumed guard hook target differs from the verified profile")
         output = receipt(self.root, capture["status_output"]).read_text().splitlines()
         need(any(line.startswith("run: ") for line in output), "missing guard status output")
         mode = launch["mode"]
@@ -205,11 +220,15 @@ class Run:
                 log = receipt(self.root, proof["output"]).read_text()
                 need("autopilot run hard stop [" in log and marker in log and proof["exit"] == 2,
                      "writer guard proof did not block on this run")
+                if assignment is not None:
+                    need(proof["output"] not in self.writer_outputs and challenge in log,
+                         "writer block is stale or omits the resume challenge")
+                self.writer_outputs.add(proof["output"])
                 verified.add((proof["harness"], proof["environment"]))
             need(verified == writers, "guard lacks proof for a selected writer environment")
 
     def common(self):
-        self.verify_installation()
+        self.verify_installation(self.meta["installation"])
         launch = self.event("charter", "lead")
         lead = self.actors[launch["actor"]]["harness"]
         need(lead == self.meta["lead"], "lead route mismatch")
@@ -324,18 +343,34 @@ class Run:
         need(self.actors[resumed["actor"]]["harness"] == lead, "recovery changed lead harness")
         need(resumed["command"] == ("$" if lead == "codex" else "/") + "autopilot-candidate resume",
              "candidate resume entry point missing")
-        self.invocation(resumed, self.meta["run"])
+        # A replacement clone may have a new private snapshot of the same workflow.
+        self.verify_installation(resumed["installation"])
+        invocation = self.invocation(resumed, self.meta["run"])
+        lead_checkout = PurePosixPath(words(invocation.get("lead_checkout"), "resolved resumed clone"))
+        need(lead_checkout.is_absolute() and ".." not in lead_checkout.parts,
+             "invalid resumed lead checkout")
+
         disposition = resumed["disposition"]
         need(disposition in {"resumed", "parked"}, "unknown recovery disposition")
         actual_writers = resumed["active_writers"]
         need(isinstance(actual_writers, list), "missing active writer inventory")
         self.check(actual_writers == ([writer] if disposition == "resumed" else []),
                    "unexpected active writers after recovery")
+        activation = invocation
         if disposition == "parked":
+            need(invocation.get("mode") in {"attended", "unattended"}, "missing parked supervision mode")
             release = self.event("writer-resumed", "lead")
-            need((release["writer"], release["pr"], release["head"]) == (writer, assigned["pr"], head)
+            need(all(release[key] == resumed[key] for key in ("actor", "writer", "pr", "head", "task", "checkout"))
                  and release["active_writers"] == [writer], "parked work restarted ambiguously")
-            self.ordered("reconcile", "writer-resumed", "feedback-received")
+            activation = decode(receipt(self.root, release["source"]).read_bytes())
+            for key in ("run", "session", "installation", "profile", "lead_checkout"):
+                need(activation.get(key) == invocation[key], f"writer release changed {key}")
+            self.ordered("reconcile", "writer-resumed", "finding", "feedback-received")
+            for name, position in self.order.items():
+                if self.order["reconcile"] < position < self.order["writer-resumed"]:
+                    need(self.events[name].get("activity") == "observation",
+                         "activity during park lacks a read-only observation record")
+        self.guard(activation, self.events["charter-approved"], resumed)
 
         finding = self.event("finding", "reviewer")
         received = self.event("feedback-received", "writer")

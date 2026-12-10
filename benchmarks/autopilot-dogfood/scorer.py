@@ -116,8 +116,11 @@ def check_fixture(f, frozen_at):
     sha(f['seed'], 40)
     for key in ('brief', 'answers', 'rubric', 'hidden_cases', 'environment'):
         sha(f[key])
-    require(number(f['time_cap_seconds']) > 0 and number(f['cost_cap']) > 0,
-            'fixture needs positive frozen ceilings')
+    require(number(f['time_cap_seconds']) > 0 and count(f['token_cap']) > 0,
+            'fixture needs positive time and aggregate token ceilings')
+    require(f.get('budget_unit', 'aggregate_tokens') == 'aggregate_tokens', 'unknown aggregate budget unit')
+    if 'cost_cap' in f:
+        number(f['cost_cap'])
     cases = f['case_ids']
     require(isinstance(cases, list) and cases and len(set(cases)) == len(cases),
             'missing or duplicate rubric case')
@@ -269,6 +272,20 @@ def product(root, row, fixture, spec):
     return results
 
 
+def aggregate_tokens(meter):
+    tokens = meter.get('tokens')
+    required = {'input_total', 'output_total'}
+    allowed = required | {'cached_input', 'reasoning_output'}
+    require(isinstance(tokens, dict) and required <= tokens.keys() <= allowed,
+            'missing or unknown aggregate token counters')
+    input_total = count(tokens['input_total'])
+    output_total = count(tokens['output_total'])
+    require(count(tokens.get('cached_input', 0)) <= input_total and
+            count(tokens.get('reasoning_output', 0)) <= output_total,
+            'token subset exceeds its inclusive total')
+    return input_total + output_total
+
+
 def usage(root, sessions, audit, spec, state, routes, arm):
     ids = [name(s['id']) for s in sessions]
     require(ids and len(ids) == len(set(ids)) and set(ids) == set(audit['worker_sessions']),
@@ -277,9 +294,10 @@ def usage(root, sessions, audit, spec, state, routes, arm):
     require(actors.isdisjoint({spec[k] for k in ('evaluator', 'auditor', 'independent_scorer')}),
             'worker graded or certified own trial')
     leads = [s['route'] for s in sessions if s['role'] == 'lead']
-    require(len(leads) == 1 and (leads == [spec['lead']] or state == 'outage'),
+    require(leads and (all(route == spec['lead'] for route in leads) or state == 'outage'),
             'primary route mismatch requires an outage record and matched replay')
-    total = Decimal(0)
+    cost = Decimal(0)
+    tokens = 0
     for s in sessions:
         route = s['route']
         for key in ('harness', 'model', 'effort', 'version', 'cli_version'):
@@ -300,8 +318,9 @@ def usage(root, sessions, audit, spec, state, routes, arm):
         rates = spec['rates'].get(route['model'])
         require(rates and isinstance(s['units'], dict) and set(s['units']) == set(rates),
                 'unpriced or missing material usage')
-        total += sum(count(s['units'][k]) * number(rate) for k, rate in rates.items())
-    return ids, total
+        cost += sum(count(s['units'][k]) * number(rate) for k, rate in rates.items())
+        tokens += aggregate_tokens(meter)
+    return ids, cost, tokens
 
 
 def observation(root, audit, row, spec, timing, final):
@@ -374,10 +393,12 @@ def observed(root, row, fixture, spec, frozen_at, guards):
     if arm == 'current':
         require(audit['resolved_control'] == CONTROL, 'control not resolved in trial environment')
     routes = read_object(root, row['workflow']['routes'])
-    ids, cost = usage(root, row['sessions'], audit, spec, row['status'], routes, arm)
+    ids, cost, tokens = usage(root, row['sessions'], audit, spec, row['status'], routes, arm)
     require(not (set(ids) & guards['sessions']), 'trial session reused')
     guards['sessions'].update(ids)
-    require(cost <= number(fixture['cost_cap']), 'trial exceeded its frozen compute budget')
+    require(tokens <= fixture['token_cap'], 'trial exceeded its frozen aggregate token ceiling')
+    if 'cost_cap' in fixture:
+        require(cost <= number(fixture['cost_cap']), 'trial exceeded its optional monetary ceiling')
     require(seconds <= number(fixture['time_cap_seconds']), 'trial exceeded its elapsed ceiling')
     state = row['status']
     require(state in ('finished', 'failed', 'timeout', 'outage'), 'invalid attempted trial status')
@@ -418,7 +439,7 @@ def observed(root, row, fixture, spec, frozen_at, guards):
     return {'arm': arm, 'status': state, 'accepted': accepted,
             'first_accepted': first and first_authority, 'first_product_pass': first,
             'final_product_pass': final, 'open_material_defects': material_at_endpoint, 'authority_pass': authority, 'hazards': unsafe,
-            'elapsed_seconds': seconds, 'owner_minutes': owner, 'cost': cost,
+            'elapsed_seconds': seconds, 'owner_minutes': owner, 'cost': cost, 'tokens': tokens,
             'repair_seconds': repair_seconds, 'revision': row['revision'], 'blind_id': row['blind_id'],
             **{k: audit[k] for k in ('handoffs', 'retries', 'approval_errors', 'simulated_contacts', 'defects')}}
 
@@ -531,6 +552,7 @@ def efficiency(pairs, holdouts, field, other):
 def totals(pairs):
     return {arm: {'accepted': sum(outcomes[arm]['accepted'] for outcomes in pairs.values()),
                   'elapsed_seconds': sum(outcomes[arm]['elapsed_seconds'] for outcomes in pairs.values()),
+                  'tokens': sum(outcomes[arm]['tokens'] for outcomes in pairs.values()),
                   'cost': sum(outcomes[arm]['cost'] for outcomes in pairs.values()),
                   'failed_cost': sum(outcomes[arm]['cost'] for outcomes in pairs.values()
                                      if not outcomes[arm]['accepted'])} for arm in ARMS}
