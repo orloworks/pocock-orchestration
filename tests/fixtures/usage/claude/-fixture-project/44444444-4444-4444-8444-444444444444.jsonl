@@ -1,0 +1,7 @@
+{"type":"user","message":{"role":"user","content":"SENTINEL-PROMPT Fix asg-claude-malformed."}}
+{"type":"user","message":"SENTINEL-not-an-object"}
+[1, 2]
+{"type":"assistant","message":{"id":{"nested":1},"model":5,"content":7,"usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":0,"output_tokens":3,"output_tokens_details":{"thinking_tokens":1}}}}
+{"type":"assistant","message":{"id":["list"],"model":"claude-fixture-model","content":[1,"x",{"type":"text","text":5},{"type":"text","text":"SENTINEL-REPLY {\"assignment_id\": \"asg-claude-malformed\"}"}],"usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":0,"output_tokens":3,"output_tokens_details":{"thinking_tokens":1}}}}
+{"type":"assistant","message":{"id":"msg_broken","model":["x"],"usage":"broken"}}
+{"type":"assistant","message":{"id":

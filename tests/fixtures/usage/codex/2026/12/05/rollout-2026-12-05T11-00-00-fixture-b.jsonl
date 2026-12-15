@@ -1,0 +1,9 @@
+{"type":"session_meta","payload":{"id":"fixture-b","cwd":"/fixture","model_provider":"openai"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>fixture</environment_context>"}]}}
+{"type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":null}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"SENTINEL-PROMPT Review asg-codex-2."}]}}
+{"type":"turn_context","payload":{"model":"gpt-fixture-older"}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":700,"cached_input_tokens":100,"output_tokens":30,"reasoning_output_tokens":0}}}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":900,"cached_input_tokens":600,"output_tokens":70,"reasoning_output_tokens":10}}}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"SENTINEL-REPLY {\"assignment_id\":\"asg-codex-2\"}"}]}}
+{"type":"event_msg","payload":{"type":"token_count","info":null}}

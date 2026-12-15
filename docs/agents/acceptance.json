@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "id": "acceptance-runner",
+      "measure": "The existing acceptance-runner regression suite passes.",
+      "check": "python3 -m pytest -q tests/test_acceptance.py"
+    },
+    {
+      "id": "charter-to-app",
+      "measure": "From a fresh brief, a real candidate run produces a usable charter and exercises its promised outcome through the running app, including a near miss the owner would reject.",
+      "check": "if ! test -s benchmarks/autopilot-dogfood/rehearsals.jsonl; then echo 'No observed charter-to-app rehearsal has been recorded yet'; exit 1; fi; python3 -m pytest -q tests/test_autopilot_dogfood.py::test_charter_to_app_evidence"
+    },
+    {
+      "id": "recovery-review-retro",
+      "measure": "An interrupted multi-PR run resumes or parks the correct writer, incorporates an independent cross-harness finding, and makes the correct revision-specific approval and retrospective decisions.",
+      "check": "if ! test -s benchmarks/autopilot-dogfood/rehearsals.jsonl; then echo 'No observed interruption and independent recheck have been recorded yet'; exit 1; fi; python3 -m pytest -q tests/test_autopilot_dogfood.py::test_recovery_review_and_retrospective_evidence"
+    },
+    {
+      "id": "three-arm-benchmark",
+      "measure": "A blind, paired benchmark compares the candidate with frozen current Autopilot and stock Claude Code, and reproduces the promotion or retention decision from all trial outcomes.",
+      "check": "if ! test -s benchmarks/autopilot-dogfood/trials.jsonl; then echo 'No scored three-arm trial outcomes have been recorded yet'; exit 1; fi; python3 -m pytest -q tests/test_autopilot_dogfood.py::test_benchmark_matrix_and_decision"
+    }
+  ]
+}
