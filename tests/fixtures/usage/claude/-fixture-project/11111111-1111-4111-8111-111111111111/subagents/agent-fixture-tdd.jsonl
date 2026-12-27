@@ -1,0 +1,2 @@
+{"type":"user","isSidechain":true,"message":{"role":"user","content":"SENTINEL-PROMPT You are asg-claude-tdd. Write the failing test."}}
+{"type":"assistant","isSidechain":true,"message":{"id":"msg_fixture_tdd_1","role":"assistant","model":"claude-fixture-small","content":[{"type":"text","text":"SENTINEL-REPLY {\"assignment_id\": \"asg-claude-tdd\", \"status\": \"completed\"}"}],"usage":{"input_tokens":7,"cache_creation_input_tokens":900,"cache_read_input_tokens":0,"output_tokens":60,"output_tokens_details":{"thinking_tokens":12}}}}

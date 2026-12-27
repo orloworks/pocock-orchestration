@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-12-06T14:59:00.000Z","message":{"role":"user","content":"SENTINEL-PROMPT Lead: run asg-bounded."}}
+{"type":"assistant","timestamp":"2026-12-06T15:10:00.000Z","message":{"id":"msg_bounded_lead","role":"assistant","model":"claude-fixture-model","content":[{"type":"text","text":"SENTINEL-REPLY"}],"usage":{"input_tokens":3,"cache_creation_input_tokens":10,"cache_read_input_tokens":0,"output_tokens":4}}}
